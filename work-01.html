@@ -437,7 +437,7 @@
      ============================================================ */
   .player__rail {
     position: absolute;
-    z-index: 3;
+    z-index: 6;                 /* 压过 .screen::after 那层氛围（z-index: 5），控制条不能被压暗 */
     left: clamp(10px, 2.6%, 18px);
     right: clamp(10px, 2.6%, 18px);
     bottom: clamp(9px, 2.2%, 15px);
