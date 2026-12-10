@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>magic_cube.glb · 加载测试</title>
+<style>
+  html, body { height: 100%; margin: 0; background: #0a0a0c; overflow: hidden; }
+  #stage { display: block; width: 100%; height: 100%; cursor: grab; }
+  #stage:active { cursor: grabbing; }
+
+  /* 只有一行状态文字：加载中 / 加载失败。成功后就消失，不占画面。 */
+  #msg {
+    position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    margin: 0;
+    font: 13px/1.7 ui-monospace, 'Cascadia Mono', 'Courier New', monospace;
+    color: #7d8b99; letter-spacing: 0.06em; text-align: center;
+    pointer-events: none;
+  }
+</style>
+</head>
+<body>
+
+<canvas id="stage"></canvas>
+<p id="msg">loading magic_cube.glb …</p>
+
+<!-- 依赖版本与 index.html 完全一致：three 0.160.0（ESM，走 importmap） -->
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+  import * as THREE from 'three';
+  import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+  import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+  import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+  const canvas = document.getElementById('stage');
+  const elMsg  = document.getElementById('msg');
+
+  /* 补色开关 + 调色板。模型里 8 个材质只有名字，没有颜色数据（见下方"补色"注释）。
+     名字里的 "yelow" 是模型自带的拼写，别改 —— 这里按名字精确匹配。 */
+  const COLORIZE_BY_NAME = true;
+
+  const CUBE_COLORS = {
+    white:  '#f4f4f4',
+    yelow:  '#ffd500',
+    red:    '#c41e3a',
+    orange: '#ff5800',
+    blue:   '#0051ba',
+    green:  '#009e60',
+    black:  '#141414',   // 内部骨架
+    logo:   '#f4f4f4',   // 原设计是白底 + logo 贴图，贴图也在导出时丢了
+  };
+
+  /* ---------------------------------------------------------------- 渲染器 */
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color('#0a0a0c');
+
+  /* 环境光照（这个模型必须要它）。
+     这个 GLB 的 8 个材质都只写了名字和 doubleSided，没有 baseColorFactor，
+     所以 three 用 glTF 默认值：白 + 金属度 1 + 粗糙度 1。
+     金属度 1 的物体漫反射为 0，只靠反射环境光 —— 没有 environment 就是一片纯黑，
+     看起来像"没加载出来"。RoomEnvironment 是 three 自带的程序化房间，不需要任何贴图资源。 */
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const roomEnv = new RoomEnvironment(renderer);      // 传 renderer：r160 里这样会用物理光强
+  scene.environment = pmrem.fromScene(roomEnv, 0.04).texture;
+  roomEnv.dispose();
+  pmrem.dispose();
+
+  /* ------------------------------------------------------------------ 相机 */
+  const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 200);
+
+  /* 拖拽旋转 / 滚轮缩放。这是页面上唯一"额外"的东西 —— 不然只能看到一个固定角度。
+     不想要的话删掉这两行（controls 相关）即可。 */
+  const controls = new OrbitControls(camera, canvas);
+  controls.enableDamping = true;
+
+  /* ------------------------------------------------------------------ 加载 */
+  new GLTFLoader().load(
+    'asset/model/magic_cube.glb',
+
+    (gltf) => {
+      const root = gltf.scene;
+      scene.add(root);
+
+      /* 补色（可关）。
+         这个 GLB 导出时丢了颜色：8 个材质只留下名字（black / blue / red / …），
+         既没有 baseColorFactor 也没有贴图，所以 three 按 glTF 缺省值渲染 ——
+         白 + 金属度 1，整个方块是一块白铁。材质名本身就是要用的颜色，这里按名字补回去。
+         把 COLORIZE_BY_NAME 设成 false 就是完全原样的加载结果。 */
+      if (COLORIZE_BY_NAME) {
+        const byName = new Map();
+        root.traverse((o) => {
+          if (!o.isMesh) return;
+          const name = o.material.name;
+          const hex = CUBE_COLORS[name];
+          if (!hex) return;
+          let m = byName.get(name);
+          if (!m) {
+            /* 同名材质在 87 个 primitive 之间是共享的：克隆一次、缓存起来，
+               8 个名字就 8 个材质，而不是每个 mesh 各克隆一份。 */
+            m = o.material.clone();
+            m.color.set(hex);
+            m.metalness = 0;      // 缺省 metallic=1；塑料是绝缘体，颜色才吃得进去
+            m.roughness = 0.45;   // 缺省 1.0 是粉笔质感
+            byName.set(name, m);
+          }
+          o.material = m;
+        });
+      }
+
+      /* 镜头位置由包围球算出来，不手写数值：换模型、改尺寸都不用动这里。 */
+      const box = new THREE.Box3().setFromObject(root);
+      const sphere = box.getBoundingSphere(new THREE.Sphere());
+      const dist = (sphere.radius / Math.sin(THREE.MathUtils.degToRad(camera.fov / 2))) * 1.15;
+
+      camera.position.copy(sphere.center)
+        .add(new THREE.Vector3(1, 0.7, 1).normalize().multiplyScalar(dist));
+      camera.near = Math.max(dist / 1000, 0.01);
+      camera.far  = dist * 10;
+      camera.updateProjectionMatrix();
+      controls.target.copy(sphere.center);
+      controls.update();
+
+      elMsg.style.display = 'none';
+
+      /* 控制台报一下实际加载到的东西，方便确认这一步是对的。 */
+      let meshes = 0;
+      const mats = new Set();
+      root.traverse((o) => {
+        if (!o.isMesh) return;
+        meshes++;
+        mats.add(o.material.name || '(unnamed)');
+      });
+      const size = box.getSize(new THREE.Vector3()).toArray().map((v) => +v.toFixed(3));
+      console.log('[cube] meshes:', meshes);
+      console.log('[cube] materials:', [...mats].join(', '));
+      console.log('[cube] size:', size, 'center:', sphere.center.toArray().map((v) => +v.toFixed(3)));
+    },
+
+    (e) => {
+      if (e.total) {
+        elMsg.textContent = `loading magic_cube.glb … ${Math.round((e.loaded / e.total) * 100)}%`;
+      }
+    },
+
+    (err) => {
+      elMsg.textContent = 'load failed — 看控制台';
+      console.error('[cube] load error', err);
+    }
+  );
+
+  /* ------------------------------------------------------------------ 循环 */
+  window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+
+  renderer.setAnimationLoop(() => {
+    controls.update();
+    renderer.render(scene, camera);
+  });
+</script>
+
+</body>
+</html>

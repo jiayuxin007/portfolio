@@ -1,0 +1,1056 @@
+/* ============================================================================
+   胶囊按钮 · 50 种风格变体（Capsule Variants）
+   ----------------------------------------------------------------------------
+   依赖 asset/ui/capsule.css（几何、文字槽、五种状态、无障碍都在那边）。
+   这一份只负责"长相"：颜色 / 渐变 / 额外图层 / 动效，一条规则一个风格。
+
+   用法：
+     <link rel="stylesheet" href="asset/ui/capsule.css">
+     <link rel="stylesheet" href="asset/ui/capsule-variants.css">
+     <link rel="stylesheet" href="asset/ui/capsule-combo.css">   ← v51 在这份里
+     <button class="cap cap--nav v17">
+       <span class="cap__row"><span class="cap__label">FRAME</span></span>
+     </button>
+
+   约定：
+     · .v01 – .v51，彼此不覆盖，可以叠着用（后写的赢）。
+     · 大部分风格只改组件的 CSS 变量（--cap-bg / --cap-ring-a / --cap-glow …），
+       想再调色只动那一行，几何不用碰。
+     · 需要"第三层"的风格（脉冲环、激光、故障切片…）用一个不占排版的
+       <i class="fx" aria-hidden="true"></i>，组件不认它。
+     · 所有 keyframes 前缀 capv-，不会和页面里已有的动画撞名。
+     · v51 不是"第 51 种皮肤"，而是把 04/11/21/33/40/49 叠进同一颗的组合体，
+       放在 G 组；它的规则不在这份文件里 —— 见 asset/ui/capsule-combo.css
+       （同一份源码同时管实验页的单颗 .v51 和主站的全局 .skin-combo）。
+
+   主题：极暗深空底 / 冷暖光影对比 / 克制科技 HUD / 沉浸式交互
+
+   分组：
+     A 01–08  深空玻璃    DEEP-SPACE GLASS
+     B 09–16  冷暖光影    TEMPERATURE CONTRAST
+     C 17–26  HUD 线框    RESTRAINED HUD
+     D 27–34  光带粒子    LIGHT & PARTICLES
+     E 35–42  材质质感    MATERIAL
+     F 43–50  交互机关    INTERACTION
+     G 51     组合        COMBO（04 + 11 + 21 + 33 + 40 + 49）
+   ========================================================================== */
+
+/* ------------------------------------------------------------ .fx 插槽
+   给需要额外一层的风格留的位置：绝对定位、不接收鼠标、跟随胶囊圆角。
+   注意 box-sizing：mask 描边那套靠 padding 算内环，少了它内环会偏。 */
+.cap > .fx {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  box-sizing: border-box;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+
+/* ============================================================================
+   A · 深空玻璃 DEEP-SPACE GLASS（01–08）
+   共同点：极暗底 + 一点点厚度，亮的东西只有 1px 描边和一层极淡高光。
+   ========================================================================== */
+
+/* 01 极夜玻璃 —— 最克制的一版：只有白描边 + 顶部 1px 高光，几乎不发光 */
+.cap.v01 {
+  --cap-bg:         rgba(9, 12, 19, 0.62);
+  --cap-bg-hover:   rgba(17, 23, 35, 0.80);
+  --cap-bg-active:  rgba(24, 32, 48, 0.86);
+  --cap-fg:         rgba(214, 232, 245, 0.78);
+  --cap-ring-a:     rgba(255, 255, 255, 0.18);
+  --cap-ring-b:     rgba(130, 190, 255, 0.22);
+  --cap-ring-c:     rgba(255, 255, 255, 0.10);
+  --cap-glow:       inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  --cap-glow-hover: 0 0 24px rgba(110, 190, 255, 0.20),
+                    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+/* 02 冷雾玻璃 —— 冷光从底下渗上来（和 03 正好相反，成对使用） */
+.cap.v02 {
+  --cap-bg:         rgba(8, 20, 30, 0.66);
+  --cap-bg-hover:   rgba(10, 32, 46, 0.80);
+  --cap-fg:         rgba(196, 242, 255, 0.84);
+  --cap-ring-a:     rgba(0, 220, 255, 0.48);
+  --cap-ring-b:     rgba(52, 140, 255, 0.30);
+  --cap-ring-c:     rgba(0, 220, 255, 0.16);
+  --cap-glow:       0 0 16px rgba(0, 190, 255, 0.10),
+                    inset 0 -12px 20px -10px rgba(0, 220, 255, 0.30);
+  --cap-glow-hover: 0 0 28px rgba(0, 200, 255, 0.26),
+                    inset 0 -14px 22px -10px rgba(0, 220, 255, 0.50);
+}
+
+/* 03 暖砂玻璃 —— 暖光从顶上压下来；和 02 并排就是一次冷暖对话 */
+.cap.v03 {
+  --cap-bg:         rgba(26, 18, 12, 0.66);
+  --cap-bg-hover:   rgba(38, 26, 16, 0.80);
+  --cap-fg:         rgba(255, 232, 208, 0.84);
+  --cap-ring-a:     rgba(255, 176, 92, 0.42);
+  --cap-ring-b:     rgba(255, 120, 80, 0.26);
+  --cap-ring-c:     rgba(255, 200, 120, 0.14);
+  --cap-glow:       0 0 16px rgba(255, 150, 60, 0.10),
+                    inset 0 12px 20px -10px rgba(255, 170, 80, 0.30);
+  --cap-glow-hover: 0 0 26px rgba(255, 160, 70, 0.24),
+                    inset 0 14px 22px -10px rgba(255, 170, 80, 0.48);
+}
+
+/* 04 双色玻璃 —— 一左一右两种色温，描边也跟着左冷右暖 */
+.cap.v04 {
+  --cap-bg:     rgba(9, 13, 20, 0.60);
+  --cap-ring-a: rgba(0, 220, 255, 0.52);
+  --cap-ring-b: rgba(255, 255, 255, 0.10);
+  --cap-ring-c: rgba(255, 160, 70, 0.52);
+  background-image:
+    linear-gradient(100deg,
+      rgba(0, 190, 255, 0.16), rgba(0, 190, 255, 0) 46%,
+      rgba(255, 150, 60, 0) 54%, rgba(255, 150, 60, 0.16)),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0) 60%);
+}
+
+/* 05 磨砂矿物 —— 重磨砂 + 细颗粒，像一块被打磨过的暗色石头 */
+.cap.v05 {
+  --cap-bg:         rgba(18, 20, 26, 0.70);
+  --cap-bg-hover:   rgba(28, 31, 40, 0.84);
+  --cap-blur:       blur(18px) saturate(115%);
+  --cap-ring-a:     rgba(255, 255, 255, 0.14);
+  --cap-ring-b:     rgba(170, 200, 220, 0.16);
+  --cap-ring-c:     rgba(255, 255, 255, 0.08);
+  --cap-glow:       0 8px 22px -12px rgba(0, 0, 0, 0.90),
+                    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  --cap-glow-hover: 0 10px 26px -12px rgba(0, 0, 0, 1),
+                    0 0 18px rgba(160, 200, 230, 0.14),
+                    inset 0 1px 0 rgba(255, 255, 255, 0.10);
+  background-image:
+    repeating-linear-gradient(45deg,
+      rgba(255, 255, 255, 0.022) 0 1px, rgba(0, 0, 0, 0) 1px 4px),
+    radial-gradient(120% 90% at 18% 0%, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0) 62%);
+}
+
+/* 06 冰面反光 —— 上半是一次硬边反光，下半沉下去；冷色最亮的一版 */
+.cap.v06 {
+  --cap-bg:     rgba(12, 20, 28, 0.62);
+  --cap-fg:     rgba(226, 248, 255, 0.88);
+  --cap-ring-a: rgba(180, 235, 255, 0.40);
+  --cap-ring-b: rgba(120, 200, 255, 0.24);
+  --cap-ring-c: rgba(220, 250, 255, 0.16);
+  --cap-glow:   inset 0 1px 0 rgba(255, 255, 255, 0.30),
+                0 6px 18px -10px rgba(120, 210, 255, 0.50);
+  background-image: linear-gradient(180deg,
+    rgba(220, 248, 255, 0.26) 0 38%,
+    rgba(220, 248, 255, 0.05) 38% 52%,
+    rgba(220, 248, 255, 0) 52%);
+}
+
+/* 07 墨玉 —— 冷绿翡翠，唯一一个"非青非橙"的色相，用来打断节奏 */
+.cap.v07 {
+  --cap-bg:         rgba(8, 20, 18, 0.72);
+  --cap-bg-hover:   rgba(12, 32, 28, 0.86);
+  --cap-fg:         rgba(206, 240, 228, 0.78);
+  --cap-ring-a:     rgba(70, 230, 190, 0.34);
+  --cap-ring-b:     rgba(30, 140, 150, 0.30);
+  --cap-ring-c:     rgba(120, 255, 220, 0.14);
+  --cap-glow:       inset 0 0 16px rgba(0, 180, 150, 0.12);
+  --cap-glow-hover: 0 0 22px rgba(60, 240, 200, 0.18),
+                    inset 0 0 20px rgba(0, 200, 170, 0.20);
+}
+
+/* 08 无框幽灵 —— 没有底、没有框，只有一行字；悬停才浮出一道冷→暖的底线
+   （::after 本来是"悬停亮描边"，这里被改成一根会展开的线，mask 要一起关掉） */
+.cap.v08 {
+  --cap-ring-w:     0;
+  --cap-bg:         transparent;
+  --cap-bg-hover:   transparent;
+  --cap-bg-active:  transparent;
+  --cap-fg:         rgba(200, 226, 240, 0.52);
+  --cap-fg-hover:   #f2fdff;
+  --cap-glow:       none;
+  --cap-glow-hover: none;
+  --cap-blur:       none;
+  --cap-pad-x:      10px;
+}
+.cap.v08::after {
+  inset: auto 10px 5px;
+  height: 1px;
+  padding: 0;
+  border-radius: 0;
+  -webkit-mask-image: none;
+  mask-image: none;
+  background: linear-gradient(90deg,
+    rgba(110, 240, 255, 0), rgba(110, 240, 255, 0.85),
+    rgba(255, 170, 90, 0.55), rgba(255, 170, 90, 0));
+  transform: scaleX(0.24);
+  opacity: 0;
+  transition: transform 0.34s var(--cap-ease), opacity 0.26s var(--cap-ease);
+}
+@media (hover: hover) and (pointer: fine) {
+  .cap.v08:hover::after { transform: scaleX(1); opacity: 1; }
+}
+
+
+/* ============================================================================
+   B · 冷暖光影 TEMPERATURE CONTRAST（09–16）
+   冷 = 电光青 / 冰蓝；暖 = 余烬橙 / 玫瑰。两种光永远不混成一锅紫，
+   要么分边，要么分上下，要么一前一后交替。
+   ========================================================================== */
+
+/* 09 冷极光 —— 描边自己会缓慢流动（background-position 动画） */
+.cap.v09 {
+  --cap-bg: rgba(7, 12, 18, 0.66);
+  --cap-fg: rgba(206, 246, 255, 0.86);
+}
+.cap.v09::before {
+  background: linear-gradient(115deg,
+    #00e9ff 0%, #6f7dff 34%, #00ffd0 66%, #00e9ff 100%);
+  background-size: 220% 100%;
+  animation: capv-flow 7s linear infinite;
+  opacity: 0.80;
+}
+
+/* 10 暖余烬 —— 同一套流动描边，反向、换成橙/玫瑰/紫 */
+.cap.v10 {
+  --cap-bg: rgba(18, 12, 10, 0.66);
+  --cap-fg: rgba(255, 226, 205, 0.86);
+}
+.cap.v10::before {
+  background: linear-gradient(115deg,
+    #ffb14e 0%, #ff5f7a 34%, #c86bff 66%, #ffb14e 100%);
+  background-size: 220% 100%;
+  animation: capv-flow 7s linear infinite reverse;
+  opacity: 0.78;
+}
+
+/* 11 冷撞暖 —— 描边左冷右暖，悬停时两半交换位置（撞一下） */
+.cap.v11 {
+  --cap-bg: rgba(8, 11, 17, 0.72);
+}
+.cap.v11::before {
+  opacity: 1;
+  background: linear-gradient(90deg,
+    #00e5ff 0%, #00e5ff 42%, rgba(40, 46, 58, 0.9) 46% 54%,
+    #ff9a3c 58%, #ff9a3c 100%);
+  background-size: 140% 100%;
+  background-position: 0 0;
+  transition: background-position 0.55s var(--cap-ease);
+}
+@media (hover: hover) and (pointer: fine) {
+  .cap.v11:hover::before { background-position: 100% 0; }
+}
+
+
+/* 12 分割填充 —— 底色被一道斜缝劈成冷/暖两半，悬停时斜缝从右扫到左 */
+.cap.v12 {
+  --cap-bg: rgba(8, 12, 20, 1);
+  --cap-fg: rgba(226, 246, 255, 0.86);
+  background-image: linear-gradient(100deg,
+    rgba(0, 180, 255, 0.26) 0 49.2%,
+    rgba(255, 255, 255, 0.16) 49.2% 50.8%,
+    rgba(255, 150, 60, 0.22) 50.8% 100%);
+  background-size: 130% 100%;
+  background-position: 0 0;
+  transition: background-position 0.55s var(--cap-ease),
+              color var(--cap-dur) var(--cap-ease),
+              box-shadow var(--cap-dur) var(--cap-ease);
+}
+@media (hover: hover) and (pointer: fine) {
+  .cap.v12:hover { background-position: 100% 0; }
+}
+
+/* 13 左侧冷光 —— 左边缘一道 2px 冷光，往右迅速衰减（侧逆光） */
+.cap.v13 {
+  --cap-bg:     rgba(8, 12, 18, 0.70);
+  --cap-ring-a: rgba(0, 220, 255, 0.22);
+  --cap-ring-b: rgba(0, 220, 255, 0.10);
+  --cap-ring-c: rgba(0, 220, 255, 0.06);
+  --cap-glow-hover: 0 0 20px rgba(0, 210, 255, 0.20),
+                    inset 6px 0 14px -8px rgba(0, 220, 255, 0.50);
+  background-image:
+    linear-gradient(90deg,
+      rgba(0, 225, 255, 0.75) 0 2px,
+      rgba(0, 225, 255, 0.16) 2px,
+      rgba(0, 225, 255, 0) 46%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0) 60%);
+}
+
+/* 14 右侧暖光 —— 13 的镜像：暖光从右边斜切进来 */
+.cap.v14 {
+  --cap-bg:     rgba(18, 12, 9, 0.70);
+  --cap-fg:     rgba(255, 234, 216, 0.84);
+  --cap-ring-a: rgba(255, 170, 80, 0.24);
+  --cap-ring-b: rgba(255, 170, 80, 0.10);
+  --cap-ring-c: rgba(255, 170, 80, 0.06);
+  --cap-glow-hover: 0 0 20px rgba(255, 160, 70, 0.20),
+                    inset -6px 0 14px -8px rgba(255, 170, 80, 0.50);
+  background-image:
+    linear-gradient(270deg,
+      rgba(255, 180, 90, 0.72) 0 2px,
+      rgba(255, 180, 90, 0.16) 2px,
+      rgba(255, 180, 90, 0) 46%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0) 60%);
+}
+
+/* 15 顶光 —— 光源在正上方外面，光只擦到上半个弧 */
+.cap.v15 {
+  --cap-bg:     rgba(9, 14, 21, 0.72);
+  --cap-ring-a: rgba(150, 225, 255, 0.30);
+  --cap-ring-b: rgba(150, 225, 255, 0.12);
+  --cap-ring-c: rgba(150, 225, 255, 0.08);
+  background-image:
+    radial-gradient(150% 120% at 50% -40%,
+      rgba(150, 225, 255, 0.34), rgba(150, 225, 255, 0) 58%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0) 60%);
+}
+
+/* 16 底光 —— 光源在正下方：暖橙从底边烧上来（和 15 成一组上下对照） */
+.cap.v16 {
+  --cap-bg:     rgba(16, 11, 9, 0.72);
+  --cap-fg:     rgba(255, 236, 220, 0.86);
+  --cap-ring-a: rgba(255, 170, 80, 0.30);
+  --cap-ring-b: rgba(255, 170, 80, 0.12);
+  --cap-ring-c: rgba(255, 140, 60, 0.08);
+  background-image:
+    radial-gradient(150% 120% at 50% 140%,
+      rgba(255, 160, 70, 0.38), rgba(255, 160, 70, 0) 60%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0) 60%);
+}
+
+
+/* ============================================================================
+   C · HUD 线框 RESTRAINED HUD（17–26）
+   信息感来自"线"而不是"色"：角标、刻度、虚线、网格、扫描。
+   ========================================================================== */
+
+/* 17 取景角标 —— 不带整圈框，只在四个角留 L 形短线（8 层背景渐变画的） */
+.cap.v17 {
+  --cap-ring-w:     0;
+  --cap-bg:         rgba(6, 10, 15, 0.52);
+  --cap-fg:         rgba(206, 244, 255, 0.86);
+  --cap-glow:       inset 0 0 18px rgba(0, 200, 255, 0.06);
+  --cap-glow-hover: inset 0 0 22px rgba(0, 220, 255, 0.14), 0 0 18px rgba(0, 200, 255, 0.14);
+  --cap-brk:        rgba(110, 240, 255, 0.70);
+  border-radius: 8px;
+  background-image:
+    linear-gradient(var(--cap-brk), var(--cap-brk)), linear-gradient(var(--cap-brk), var(--cap-brk)),
+    linear-gradient(var(--cap-brk), var(--cap-brk)), linear-gradient(var(--cap-brk), var(--cap-brk)),
+    linear-gradient(var(--cap-brk), var(--cap-brk)), linear-gradient(var(--cap-brk), var(--cap-brk)),
+    linear-gradient(var(--cap-brk), var(--cap-brk)), linear-gradient(var(--cap-brk), var(--cap-brk));
+  background-size: 10px 1px, 1px 10px, 10px 1px, 1px 10px,
+                   10px 1px, 1px 10px, 10px 1px, 1px 10px;
+  background-position: left top, left top, right top, right top,
+                       left bottom, left bottom, right bottom, right bottom;
+  background-repeat: no-repeat;
+}
+@media (hover: hover) and (pointer: fine) {
+  .cap.v17:hover { --cap-brk: rgba(214, 254, 255, 0.95); }
+}
+
+/* 18 虚线框 —— 只有一条 dashed 边，全身不发光（最像工程图的一版） */
+.cap.v18 {
+  --cap-ring-w:     0;
+  --cap-bg:         rgba(8, 12, 18, 0.45);
+  --cap-glow:       none;
+  --cap-glow-hover: 0 0 18px rgba(0, 200, 255, 0.16);
+  border: 1px dashed rgba(120, 220, 255, 0.42);
+  border-radius: 9999px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .cap.v18:hover:not(:disabled) {
+    border-style: solid;
+    border-color: rgba(190, 250, 255, 0.85);
+  }
+}
+
+/* 19 双线框 —— 外面 1px 渐变环常驻，往里 4px 还藏一圈；悬停内环亮起来 */
+.cap.v19 {
+  --cap-ring-a: rgba(110, 240, 255, 0.42);
+  --cap-ring-b: rgba(140, 170, 255, 0.30);
+  --cap-ring-c: rgba(110, 240, 255, 0.20);
+}
+.cap.v19::after {
+  inset: 4px;
+  background: linear-gradient(115deg,
+    rgba(110, 240, 255, 0.55), rgba(190, 160, 255, 0.45), rgba(255, 180, 110, 0.40));
+  opacity: 0.85;
+}
+@media (hover: hover) and (pointer: fine) {
+  .cap.v19:hover::after { opacity: 1; }
+}
+
+/* 20 刻度尺 —— 底边一排 1px 刻度，像仪器上的读数条 */
+.cap.v20 {
+  --cap-bg:     rgba(8, 12, 18, 0.62);
+  --cap-ring-a: rgba(255, 255, 255, 0.14);
+  --cap-ring-b: rgba(255, 255, 255, 0.08);
+  --cap-ring-c: rgba(255, 255, 255, 0.06);
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0) 58%),
+    repeating-linear-gradient(90deg,
+      rgba(110, 240, 255, 0.34) 0 1px, rgba(110, 240, 255, 0) 1px 6px);
+  background-size: 100% 100%, auto 4px;
+  background-position: 0 0, 0 calc(100% - 5px);
+  background-repeat: no-repeat, repeat-x;
+}
+
+/* 21 扫描线 —— 一条冷光在胶囊里反复巡场（常驻，不需要悬停） */
+.cap.v21 {
+  --cap-bg:     rgba(7, 11, 17, 0.72);
+  --cap-ring-a: rgba(0, 220, 255, 0.30);
+  --cap-ring-b: rgba(0, 220, 255, 0.14);
+  --cap-ring-c: rgba(0, 220, 255, 0.08);
+  overflow: hidden;
+}
+.cap.v21::after {
+  inset: 0 auto 0 0;
+  width: 38%;
+  padding: 0;
+  border-radius: 0;
+  -webkit-mask-image: none;
+  mask-image: none;
+  background: linear-gradient(90deg,
+    rgba(110, 240, 255, 0), rgba(110, 240, 255, 0.20), rgba(110, 240, 255, 0));
+  transform: translateX(-120%);
+  opacity: 1;
+  animation: capv-scan 3.2s linear infinite;
+}
+
+/* 22 进度载荷 —— 底边一条冷→暖的短进度线，循环跑满再消失 */
+.cap.v22 {
+  --cap-bg: rgba(8, 12, 18, 0.72);
+  overflow: hidden;
+}
+.cap.v22::after {
+  inset: auto 8px 4px;
+  height: 1px;
+  padding: 0;
+  border-radius: 0;
+  -webkit-mask-image: none;
+  mask-image: none;
+  background: linear-gradient(90deg, rgba(110, 240, 255, 0.9), rgba(255, 170, 90, 0.85));
+  transform: scaleX(0);
+  transform-origin: left center;
+  opacity: 1;
+  animation: capv-load 2.8s var(--cap-ease) infinite;
+}
+
+/* 23 瞄准环 —— 文字前面一个会慢慢自转的十字准星 */
+.cap.v23 {
+  --cap-bg:     rgba(6, 10, 15, 0.66);
+  --cap-ring-a: rgba(0, 230, 255, 0.34);
+  --cap-ring-b: rgba(0, 230, 255, 0.14);
+  --cap-ring-c: rgba(0, 230, 255, 0.08);
+}
+.cap.v23 .cap__label::before {
+  content: '';
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 8px;
+  vertical-align: -1px;
+  border: 1px solid rgba(120, 245, 255, 0.65);
+  border-radius: 50%;
+  background:
+    linear-gradient(rgba(120, 245, 255, 0.90), rgba(120, 245, 255, 0.90)) center / 6px 1px no-repeat,
+    linear-gradient(rgba(120, 245, 255, 0.90), rgba(120, 245, 255, 0.90)) center / 1px 6px no-repeat;
+  animation: capv-spin 8s linear infinite;
+}
+
+/* 24 坐标网格 —— 内部一层 8px 细网格 + 四周压暗，像一块取景屏 */
+.cap.v24 {
+  --cap-bg:     rgba(7, 11, 17, 0.70);
+  --cap-ring-a: rgba(120, 220, 255, 0.22);
+  --cap-ring-b: rgba(120, 220, 255, 0.10);
+  --cap-ring-c: rgba(120, 220, 255, 0.06);
+  background-image:
+    linear-gradient(90deg, rgba(120, 220, 255, 0.10) 1px, rgba(120, 220, 255, 0) 1px),
+    linear-gradient(180deg, rgba(120, 220, 255, 0.10) 1px, rgba(120, 220, 255, 0) 1px),
+    radial-gradient(120% 100% at 50% 50%,
+      rgba(0, 0, 0, 0) 38%, rgba(0, 0, 0, 0.55) 100%);
+  background-size: 8px 8px, 8px 8px, 100% 100%;
+}
+
+/* 25 括号标签 —— 没有底没有框，用一对 [ ] 当括号；悬停时括号转成暖色 */
+.cap.v25 {
+  --cap-ring-w:     0;
+  --cap-bg:         rgba(6, 10, 15, 0.35);
+  --cap-fg:         rgba(206, 244, 255, 0.80);
+  --cap-glow:       none;
+  --cap-glow-hover: 0 0 18px rgba(0, 200, 255, 0.14);
+}
+.cap.v25 .cap__label::before {
+  content: '[';
+  margin-right: 0.5em;
+  color: rgba(110, 240, 255, 0.55);
+}
+.cap.v25 .cap__label::after {
+  content: ']';
+  margin-left: 0.5em;
+  color: rgba(110, 240, 255, 0.55);
+}
+@media (hover: hover) and (pointer: fine) {
+  .cap.v25:hover .cap__label::before,
+  .cap.v25:hover .cap__label::after { color: rgba(255, 176, 92, 0.85); }
+}
+
+/* 26 切角 —— 六边斜切外形（左右各切一刀）。描边不用 border：让 ::after 当"内芯"，
+   和外轮廓同形、往里收 1px，露出来的一圈就是环 —— 斜切边上也有线。 */
+.cap.v26 {
+  --cap-ring-w:      0;
+  --cap-glow:        none;
+  --cap-glow-hover:  none;
+  --cap-blur:        none;
+  border-radius: 0;
+  clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 50%,
+                     calc(100% - 10px) 100%, 10px 100%, 0 50%);
+  background-color: transparent;
+  background-image: linear-gradient(115deg,
+    rgba(110, 240, 255, 0.78), rgba(160, 140, 255, 0.58), rgba(255, 180, 110, 0.58));
+  filter: drop-shadow(0 0 12px rgba(0, 200, 255, 0.20));
+}
+.cap.v26::after {
+  inset: 1px;
+  padding: 0;
+  border-radius: 0;
+  -webkit-mask-image: none;
+  mask-image: none;
+  background: linear-gradient(180deg, rgba(17, 24, 36, 0.98), rgba(7, 10, 16, 0.98));
+  clip-path: polygon(9px 0, calc(100% - 9px) 0, 100% 50%,
+                     calc(100% - 9px) 100%, 9px 100%, 0 50%);
+  opacity: 1;
+}
+@media (hover: hover) and (pointer: fine) {
+  .cap.v26:hover { filter: drop-shadow(0 0 16px rgba(120, 240, 255, 0.45)); }
+}
+
+
+/* ============================================================================
+   D · 光带粒子 LIGHT & PARTICLES（27–34）
+   这一组开始"动"：发光、呼吸、扫光、星尘、信号不稳、脉冲环、激光、旋转弧。
+   ========================================================================== */
+
+/* 27 柔光晕 —— 不靠描边靠辉光：按钮自己是一团被打磨过的冷光 */
+.cap.v27 {
+  --cap-bg:         rgba(8, 14, 22, 0.80);
+  --cap-ring-a:     rgba(120, 235, 255, 0.30);
+  --cap-ring-b:     rgba(120, 235, 255, 0.12);
+  --cap-ring-c:     rgba(120, 235, 255, 0.20);
+  --cap-glow:       0 0 22px rgba(0, 200, 255, 0.20),
+                    0 0 60px rgba(0, 140, 255, 0.12);
+  --cap-glow-hover: 0 0 30px rgba(0, 220, 255, 0.45),
+                    0 0 90px rgba(0, 160, 255, 0.22),
+                    inset 0 0 22px rgba(0, 220, 255, 0.12);
+}
+
+/* 28 呼吸 —— 辉光自己一明一暗，像待机的指示灯 */
+.cap.v28 {
+  --cap-bg:     rgba(8, 13, 20, 0.74);
+  --cap-ring-a: rgba(0, 225, 255, 0.40);
+  animation: capv-breathe 3.8s ease-in-out infinite;
+}
+
+/* 29 光带扫过 —— 一道斜光每 4.6s 从左边扫出去（悬停不会打断） */
+.cap.v29 {
+  --cap-bg:      rgba(10, 15, 22, 0.74);
+  --cap-ring-a:  rgba(255, 255, 255, 0.22);
+  --cap-ring-b:  rgba(160, 220, 255, 0.22);
+  --cap-ring-c:  rgba(255, 190, 120, 0.18);
+  overflow: hidden;
+}
+.cap.v29::after {
+  inset: 0 auto 0 0;
+  width: 46%;
+  padding: 0;
+  border-radius: 0;
+  -webkit-mask-image: none;
+  mask-image: none;
+  background: linear-gradient(100deg,
+    rgba(255, 255, 255, 0), rgba(200, 245, 255, 0.22) 45%,
+    rgba(255, 235, 210, 0.30) 55%, rgba(255, 255, 255, 0));
+  transform: translateX(-140%) skewX(-14deg);
+  opacity: 1;
+  animation: capv-sheen 4.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+/* 30 星尘 —— 胶囊内部是一片缓慢漂移的星空（四层 1px 星点重复铺） */
+.cap.v30 {
+  --cap-bg:     rgba(6, 9, 14, 0.80);
+  --cap-ring-a: rgba(180, 225, 255, 0.20);
+  --cap-ring-b: rgba(180, 225, 255, 0.10);
+  --cap-ring-c: rgba(255, 210, 180, 0.12);
+  background-image:
+    radial-gradient(1px 1px at 20% 30%, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0)),
+    radial-gradient(1px 1px at 70% 65%, rgba(180, 235, 255, 0.75), rgba(180, 235, 255, 0)),
+    radial-gradient(1.4px 1.4px at 45% 80%, rgba(255, 220, 180, 0.80), rgba(255, 220, 180, 0)),
+    radial-gradient(1px 1px at 88% 22%, rgba(255, 255, 255, 0.60), rgba(255, 255, 255, 0)),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0) 60%);
+  background-size: 34px 26px, 41px 33px, 55px 47px, 63px 53px, 100% 100%;
+  animation: capv-drift 22s linear infinite;
+}
+
+/* 31 信号不稳 —— 描边像接触不良一样偶尔闪断（steps 硬切，不柔和） */
+.cap.v31 {
+  --cap-bg: rgba(8, 11, 16, 0.78);
+  --cap-fg: rgba(220, 240, 255, 0.86);
+  --cap-ring-a: rgba(160, 245, 255, 0.70);
+  --cap-ring-b: rgba(0, 200, 255, 0.50);
+  --cap-ring-c: rgba(120, 200, 255, 0.40);
+}
+.cap.v31::before {
+  opacity: 1;
+  animation: capv-flicker 3.4s steps(1, end) infinite;
+}
+
+/* 32 双环脉冲 —— 悬停时两圈描边先后往外扩散（需要 .fx 这层） */
+.cap.v32 {
+  --cap-bg:     rgba(7, 12, 18, 0.74);
+  --cap-ring-a: rgba(0, 230, 255, 0.45);
+  --cap-ring-b: rgba(0, 200, 255, 0.22);
+  --cap-ring-c: rgba(120, 255, 255, 0.30);
+}
+.cap.v32 .fx::before,
+.cap.v32 .fx::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 1px solid rgba(110, 240, 255, 0.55);
+  border-radius: inherit;
+  opacity: 0;
+}
+@media (hover: hover) and (pointer: fine) {
+  .cap.v32:hover .fx::before { animation: capv-ring 1.1s ease-out; }
+  .cap.v32:hover .fx::after  { animation: capv-ring 1.1s ease-out 0.35s; }
+}
+
+/* 33 激光 —— 一条 2px 冷光束在胶囊里来回巡，带自己的辉光（需要 .fx） */
+.cap.v33 {
+  --cap-bg:     rgba(6, 10, 16, 0.80);
+  --cap-ring-a: rgba(0, 240, 255, 0.30);
+  --cap-ring-b: rgba(0, 240, 255, 0.12);
+  --cap-ring-c: rgba(0, 240, 255, 0.20);
+  overflow: hidden;
+}
+.cap.v33 .fx {
+  inset: 0 auto 0 0;
+  width: 2px;
+  opacity: 0.9;
+  background: linear-gradient(180deg,
+    rgba(0, 240, 255, 0), rgba(200, 255, 255, 0.95), rgba(0, 240, 255, 0));
+  box-shadow: 0 0 12px rgba(0, 240, 255, 0.90);
+  animation: capv-laser 2.6s linear infinite;
+}
+
+/* 34 旋转弧光 —— 描边上一段弧在绕圈（conic-gradient + mask 环，整体自转） */
+.cap.v34 {
+  --cap-bg:     rgba(7, 11, 17, 0.76);
+  --cap-ring-a: rgba(120, 240, 255, 0.20);
+  --cap-ring-b: rgba(120, 240, 255, 0.08);
+  --cap-ring-c: rgba(120, 240, 255, 0.12);
+}
+.cap.v34 .fx {
+  inset: -1px;
+  padding: 1px;
+  opacity: 1;
+  background: conic-gradient(from 0deg,
+    rgba(110, 240, 255, 0) 0deg, rgba(110, 240, 255, 0) 205deg,
+    rgba(110, 240, 255, 0.95) 330deg, rgba(255, 255, 255, 0.95) 352deg,
+    rgba(110, 240, 255, 0) 360deg);
+  -webkit-mask-image: linear-gradient(#000 0 0), linear-gradient(#000 0 0);
+  -webkit-mask-clip: content-box, border-box;
+  -webkit-mask-composite: xor;
+  mask-image: linear-gradient(#000 0 0), linear-gradient(#000 0 0);
+  mask-clip: content-box, border-box;
+  mask-composite: exclude;
+  animation: capv-spin 2.6s linear infinite;
+}
+
+
+/* ============================================================================
+   E · 材质质感 MATERIAL（35–42）
+   把"玻璃"换掉：金属、碳纤维、陶瓷、铬、液态玻璃、全息、石墨、蓝宝石。
+   ========================================================================== */
+
+/* 35 金属拉丝 —— 细竖纹 + 顶部高光 + 底部压暗，像一块阳极氧化铝 */
+.cap.v35 {
+  --cap-bg:        #14171c;
+  --cap-bg-hover:  #1c2027;
+  --cap-fg:        rgba(232, 240, 248, 0.86);
+  --cap-blur:      none;
+  --cap-ring-a:    rgba(255, 255, 255, 0.30);
+  --cap-ring-b:    rgba(180, 200, 220, 0.22);
+  --cap-ring-c:    rgba(255, 255, 255, 0.14);
+  --cap-glow:      inset 0 1px 0 rgba(255, 255, 255, 0.18),
+                   0 2px 6px rgba(0, 0, 0, 0.50);
+  --cap-glow-hover: inset 0 1px 0 rgba(255, 255, 255, 0.26),
+                    0 4px 14px rgba(0, 0, 0, 0.60),
+                    0 0 18px rgba(150, 210, 255, 0.16);
+  background-image:
+    repeating-linear-gradient(90deg,
+      rgba(255, 255, 255, 0.045) 0 1px, rgba(0, 0, 0, 0.06) 1px 3px),
+    linear-gradient(180deg,
+      rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0) 45%, rgba(0, 0, 0, 0.25) 100%);
+}
+
+/* 36 碳纤维 —— 两组 ±45° 硬边条纹叠出编织感，最"哑光"的一版 */
+.cap.v36 {
+  --cap-bg:        #101216;
+  --cap-bg-hover:  #171a20;
+  --cap-fg:        rgba(214, 224, 236, 0.82);
+  --cap-blur:      none;
+  --cap-ring-a:    rgba(255, 255, 255, 0.16);
+  --cap-ring-b:    rgba(255, 255, 255, 0.08);
+  --cap-ring-c:    rgba(255, 255, 255, 0.06);
+  --cap-glow:      none;
+  --cap-glow-hover: 0 0 16px rgba(140, 200, 255, 0.14),
+                    inset 0 0 0 1px rgba(255, 255, 255, 0.04);
+  background-image:
+    repeating-linear-gradient(45deg,
+      rgba(255, 255, 255, 0.045) 0 1px, rgba(0, 0, 0, 0.10) 1px 3px),
+    repeating-linear-gradient(-45deg,
+      rgba(255, 255, 255, 0.028) 0 1px, rgba(0, 0, 0, 0.09) 1px 3px);
+  background-size: 3px 3px, 3px 3px;
+}
+
+/* 37 陶瓷白 —— 整页唯一的"高调"按钮：亮面白瓷，文字反成深色 */
+.cap.v37 {
+  --cap-bg:         #e9eef3;
+  --cap-bg-hover:   #f7fbff;
+  --cap-bg-active:  #dbe4ec;
+  --cap-fg:         #0b1219;
+  --cap-fg-hover:   #000000;
+  --cap-blur:       none;
+  --cap-ring-a:     rgba(255, 255, 255, 0.90);
+  --cap-ring-b:     rgba(170, 200, 225, 0.80);
+  --cap-ring-c:     rgba(255, 255, 255, 0.70);
+  --cap-glow:       0 6px 18px -8px rgba(160, 200, 235, 0.55),
+                    inset 0 1px 0 #ffffff;
+  --cap-glow-hover: 0 10px 26px -8px rgba(180, 220, 255, 0.75),
+                    inset 0 1px 0 #ffffff;
+  background-image: linear-gradient(180deg, #ffffff, #dfe7ee);
+}
+.cap.v37:hover:not(:disabled) { text-shadow: none; }
+
+/* 38 铬 —— 多段灰阶硬过渡，金属反光的"刀口"全在 45%–55% 之间 */
+.cap.v38 {
+  --cap-fg:     #0a1016;
+  --cap-fg-hover: #000000;
+  --cap-blur:   none;
+  --cap-ring-a: rgba(255, 255, 255, 0.85);
+  --cap-ring-b: rgba(120, 140, 160, 0.70);
+  --cap-ring-c: rgba(255, 255, 255, 0.60);
+  --cap-glow:   0 8px 20px -10px rgba(180, 215, 255, 0.60),
+                inset 0 1px 0 rgba(255, 255, 255, 0.90);
+  --cap-glow-hover: 0 10px 26px -8px rgba(200, 230, 255, 0.80),
+                    inset 0 1px 0 #ffffff;
+  background-color: #cdd6de;
+  background-image: linear-gradient(180deg,
+    #f2f7fb 0%, #b9c6d2 22%, #7d8b99 38%,
+    #e6eef6 48%, #96a5b4 52%, #55616d 76%, #dde7f0 100%);
+}
+.cap.v38:hover:not(:disabled) { text-shadow: none; }
+
+/* 39 液态玻璃 —— 重模糊 + 顶部锐利反光 + 底部内阴影（"一滴玻璃"的质感） */
+.cap.v39 {
+  --cap-bg:      rgba(255, 255, 255, 0.06);
+  --cap-bg-hover: rgba(255, 255, 255, 0.12);
+  --cap-blur:    blur(22px) saturate(180%);
+  --cap-ring-a:  rgba(255, 255, 255, 0.55);
+  --cap-ring-b:  rgba(150, 220, 255, 0.35);
+  --cap-ring-c:  rgba(255, 190, 140, 0.30);
+  --cap-glow:    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+                 inset 0 -12px 18px -10px rgba(0, 0, 0, 0.60),
+                 0 8px 24px -14px rgba(0, 0, 0, 0.90);
+  --cap-glow-hover: inset 0 1px 0 rgba(255, 255, 255, 0.55),
+                    inset 0 -12px 20px -10px rgba(0, 0, 0, 0.70),
+                    0 10px 30px -14px rgba(0, 0, 0, 1),
+                    0 0 22px rgba(160, 220, 255, 0.18);
+  /* 两团柔光：左上是一次高光，底部是一次冷反射 —— 玻璃才"鼓"起来 */
+  background-image:
+    radial-gradient(120% 110% at 18% -34%, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 56%),
+    radial-gradient(70% 90% at 52% 132%, rgba(160, 220, 255, 0.24), rgba(160, 220, 255, 0) 62%);
+}
+
+/* 40 全息 —— 一层极低的彩虹色在玻璃下流动（全息贴膜的感觉） */
+.cap.v40 {
+  --cap-bg:     rgba(10, 12, 18, 0.72);
+  --cap-ring-a: rgba(120, 255, 255, 0.50);
+  --cap-ring-b: rgba(200, 140, 255, 0.50);
+  --cap-ring-c: rgba(255, 190, 120, 0.40);
+  background-image: conic-gradient(from 210deg at 50% 120%,
+    rgba(0, 255, 255, 0.16), rgba(120, 92, 255, 0.14),
+    rgba(255, 120, 200, 0.12), rgba(255, 190, 120, 0.12),
+    rgba(0, 255, 255, 0.16));
+}
+
+/* 41 石墨 —— 纯哑光深灰，连高光都没有；用来当"最低调"的基准 */
+.cap.v41 {
+  --cap-bg:         #14161a;
+  --cap-bg-hover:   #1b1e24;
+  --cap-fg:         rgba(206, 214, 224, 0.80);
+  --cap-blur:       none;
+  --cap-ring-a:     rgba(255, 255, 255, 0.12);
+  --cap-ring-b:     rgba(255, 255, 255, 0.07);
+  --cap-ring-c:     rgba(255, 255, 255, 0.05);
+  --cap-glow:       none;
+  --cap-glow-hover: 0 0 0 1px rgba(255, 255, 255, 0.06);
+  background-image: none;
+}
+
+/* 42 蓝宝石 —— 底边一圈深蓝宝石光，中心通透（珠宝切面的错觉） */
+.cap.v42 {
+  --cap-bg:     #071128;
+  --cap-fg:     rgba(206, 232, 255, 0.90);
+  --cap-blur:   none;
+  --cap-ring-a: rgba(90, 170, 255, 0.55);
+  --cap-ring-b: rgba(40, 90, 200, 0.45);
+  --cap-ring-c: rgba(150, 210, 255, 0.30);
+  --cap-glow:   0 0 20px rgba(40, 110, 255, 0.25),
+                inset 0 0 18px rgba(120, 180, 255, 0.18);
+  --cap-glow-hover: 0 0 28px rgba(60, 140, 255, 0.40),
+                    inset 0 0 24px rgba(140, 200, 255, 0.28);
+  background-image:
+    radial-gradient(120% 140% at 50% 118%,
+      rgba(60, 140, 255, 0.55), rgba(20, 50, 120, 0.25) 42%, rgba(0, 0, 0, 0) 70%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0) 46%);
+}
+
+
+/* ============================================================================
+   F · 交互机关 INTERACTION（43–50）
+   靠"动作"区分：填充、反相、追踪、拉伸、按压、分裂、故障、轨道光点。
+   ========================================================================== */
+
+/* 43 磁吸填充 —— 悬停时冷色从底部涨满整个胶囊，文字翻成深色 */
+.cap.v43 {
+  --cap-bg:     rgba(8, 12, 18, 0.70);
+  --cap-ring-a: rgba(0, 230, 255, 0.45);
+  --cap-ring-b: rgba(0, 200, 255, 0.20);
+  --cap-ring-c: rgba(120, 255, 255, 0.30);
+  overflow: hidden;
+  transition: color 0.24s var(--cap-ease), box-shadow var(--cap-dur) var(--cap-ease);
+}
+.cap.v43::after {
+  inset: 0;
+  padding: 0;
+  border-radius: inherit;
+  -webkit-mask-image: none;
+  mask-image: none;
+  background: linear-gradient(180deg, #43e9ff, #0d8fb4);
+  transform: translateY(101%);
+  opacity: 1;
+  z-index: 0;
+  transition: transform 0.34s var(--cap-ease);
+}
+@media (hover: hover) and (pointer: fine) {
+  .cap.v43:hover:not(:disabled) {
+    color: #04161d;
+    text-shadow: none;
+    background-color: rgba(8, 12, 18, 0.70);
+    box-shadow: 0 0 26px rgba(0, 220, 255, 0.35);
+  }
+  .cap.v43:hover:not(:disabled)::after { transform: translateY(0); }
+}
+
+/* 44 反相 —— 悬停直接反色：亮白底 + 深色字，一秒从暗场跳到明场 */
+.cap.v44 {
+  --cap-bg:     rgba(9, 14, 20, 0.85);
+  --cap-fg:     rgba(214, 240, 250, 0.86);
+  --cap-ring-a: rgba(255, 255, 255, 0.22);
+  --cap-ring-b: rgba(255, 255, 255, 0.10);
+  --cap-ring-c: rgba(255, 255, 255, 0.16);
+}
+@media (hover: hover) and (pointer: fine) {
+  .cap.v44:hover:not(:disabled) {
+    background-color: #e8fbff;
+    background-image: none;
+    color: #04141c;
+    text-shadow: none;
+    box-shadow: 0 0 26px rgba(200, 245, 255, 0.35);
+  }
+  .cap.v44:hover::after { opacity: 0; }
+}
+
+/* 45 描边追踪 —— 常驻描边暗下去、悬停描边亮起来并带辉光，文字随之微移 */
+.cap.v45 {
+  --cap-bg:     rgba(8, 12, 18, 0.60);
+  --cap-ring-a: rgba(120, 240, 255, 0.28);
+  --cap-ring-b: rgba(120, 240, 255, 0.12);
+  --cap-ring-c: rgba(120, 240, 255, 0.20);
+}
+.cap.v45 .cap__row { transition: transform 0.26s var(--cap-ease); }
+.cap.v45::before { opacity: 0.50; }
+.cap.v45::after { filter: drop-shadow(0 0 6px rgba(110, 240, 255, 0.90)); }
+@media (hover: hover) and (pointer: fine) {
+  .cap.v45:hover::before { opacity: 0.15; }
+  .cap.v45:hover .cap__row { transform: translateX(2px); }
+}
+
+/* 46 文字拉伸 —— 悬停时字距被撑开（.16em → .42em），框不动、字在呼吸 */
+.cap.v46 {
+  --cap-bg:     rgba(8, 13, 19, 0.78);
+  --cap-ring-a: rgba(255, 255, 255, 0.16);
+  --cap-ring-b: rgba(120, 200, 255, 0.18);
+  --cap-ring-c: rgba(255, 170, 90, 0.14);
+}
+.cap.v46 .cap__label {
+  transition: letter-spacing 0.42s var(--cap-ease), color 0.30s var(--cap-ease);
+}
+@media (hover: hover) and (pointer: fine) {
+  .cap.v46:hover:not(:disabled) .cap__label {
+    letter-spacing: 0.42em;
+    margin-right: -0.42em;   /* 撑开的尾随空隙要一起抵掉，否则字又偏左 */
+    color: #f4feff;
+  }
+}
+
+/* 47 物理按压 —— 悬停轻抬，按下真的沉下去（.18s 快过渡，像有弹簧） */
+.cap.v47 {
+  --cap-bg:         rgba(14, 19, 27, 0.90);
+  --cap-bg-hover:   rgba(22, 30, 42, 0.95);
+  --cap-ring-a:     rgba(255, 255, 255, 0.20);
+  --cap-ring-b:     rgba(120, 200, 255, 0.22);
+  --cap-ring-c:     rgba(255, 190, 120, 0.18);
+  --cap-glow:       0 6px 14px -8px rgba(0, 0, 0, 0.90),
+                    inset 0 1px 0 rgba(255, 255, 255, 0.10);
+  --cap-glow-hover: 0 12px 24px -10px rgba(0, 0, 0, 1),
+                    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+                    0 0 20px rgba(0, 200, 255, 0.16);
+  --cap-dur:        0.18s;
+}
+@media (hover: hover) and (pointer: fine) {
+  .cap.v47:hover:not(:disabled) { transform: translateY(-1px); }
+}
+.cap.v47:active:not(:disabled) {
+  transform: translateY(2px) scale(0.985);
+  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.80), 0 0 12px rgba(0, 200, 255, 0.14);
+}
+
+
+
+/* 48 分裂双线 —— 悬停时上下两根亮线从中间裂开（需要 .fx） */
+.cap.v48 {
+  --cap-bg:     rgba(7, 11, 17, 0.78);
+  --cap-ring-a: rgba(0, 230, 255, 0.30);
+  --cap-ring-b: rgba(0, 200, 255, 0.12);
+  --cap-ring-c: rgba(120, 255, 255, 0.20);
+  overflow: hidden;
+}
+.cap.v48 .fx::before,
+.cap.v48 .fx::after {
+  content: '';
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  height: 1px;
+  background: linear-gradient(90deg,
+    rgba(110, 240, 255, 0), rgba(110, 240, 255, 0.85),
+    rgba(255, 180, 110, 0.50), rgba(255, 180, 110, 0));
+  opacity: 0;
+  transition: transform 0.40s var(--cap-ease), opacity 0.30s var(--cap-ease);
+}
+.cap.v48 .fx::before { top: 9px;    transform: translateY(7px)  scaleX(0.4); }
+.cap.v48 .fx::after  { bottom: 9px; transform: translateY(-7px) scaleX(0.4); }
+@media (hover: hover) and (pointer: fine) {
+  .cap.v48:hover .fx::before { opacity: 1; transform: translateY(-4px) scaleX(1); }
+  .cap.v48:hover .fx::after  { opacity: 1; transform: translateY(4px)  scaleX(1); }
+}
+
+/* 49 故障切片 —— 悬停时两片错位的色块在胶囊里跳（screen 混合，不盖住字） */
+.cap.v49 {
+  --cap-bg:     rgba(7, 10, 16, 0.86);
+  --cap-fg:     rgba(226, 246, 255, 0.90);
+  --cap-ring-a: rgba(120, 240, 255, 0.35);
+  overflow: hidden;
+}
+.cap.v49 .fx { mix-blend-mode: screen; }
+.cap.v49 .fx::before,
+.cap.v49 .fx::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  opacity: 0;
+}
+.cap.v49 .fx::before {
+  background: rgba(0, 240, 255, 0.55);
+  clip-path: inset(28% 0 52% 0);
+}
+.cap.v49 .fx::after {
+  background: rgba(255, 140, 60, 0.55);
+  clip-path: inset(62% 0 22% 0);
+}
+@media (hover: hover) and (pointer: fine) {
+  .cap.v49:hover .fx::before { animation: capv-glitch-a 0.42s steps(2, end) infinite; }
+  .cap.v49:hover .fx::after  { animation: capv-glitch-b 0.36s steps(2, end) infinite; }
+}
+
+/* 50 轨道光点 —— 一颗光点顺着描边绕圈（conic 只留 10°，再用 mask 掏成环） */
+.cap.v50 {
+  --cap-bg:     rgba(8, 12, 18, 0.78);
+  --cap-ring-a: rgba(120, 240, 255, 0.22);
+  --cap-ring-b: rgba(255, 170, 90, 0.22);
+  --cap-ring-c: rgba(120, 240, 255, 0.14);
+}
+.cap.v50 .fx {
+  inset: -2px;
+  padding: 2px;
+  opacity: 1;
+  background: conic-gradient(from 0deg,
+    rgba(255, 255, 255, 0.95) 0deg, rgba(120, 240, 255, 0.90) 10deg,
+    rgba(120, 240, 255, 0) 26deg, rgba(120, 240, 255, 0) 360deg);
+  -webkit-mask-image: linear-gradient(#000 0 0), linear-gradient(#000 0 0);
+  -webkit-mask-clip: content-box, border-box;
+  -webkit-mask-composite: xor;
+  mask-image: linear-gradient(#000 0 0), linear-gradient(#000 0 0);
+  mask-clip: content-box, border-box;
+  mask-composite: exclude;
+  animation: capv-spin 4.5s linear infinite;
+}
+
+/* ============================================================================
+   G · 组合 COMBO（51）
+   ----------------------------------------------------------------------------
+   这一组的规则已经搬到单独的文件里去了 —— asset/ui/capsule-combo.css。
+
+   原因：它现在不只给实验页看，主站（index / works）的按钮也在用它，
+   全局那一份写法和这里的 .v51 完全一样，只是作用域从"单颗"换成
+   "整站 .skin-combo .cap"。为了不出现两份要同步的代码，真源只留一份：
+
+     .skin-combo .cap   ← 主站全局（<body class="skin-combo">）
+     .cap.v51           ← 实验页单颗（本页 G 组就是这么用的）
+
+   所以这一页要多引一个文件：
+     <link rel="stylesheet" href="asset/ui/capsule.css">
+     <link rel="stylesheet" href="asset/ui/capsule-variants.css">
+     <link rel="stylesheet" href="asset/ui/capsule-combo.css">   ← 必须有，放在最后
+   ========================================================================== */
+
+/* ============================================================================
+   动画：全部 capv- 前缀，想改节奏只动这一节
+   ========================================================================== */
+@keyframes capv-flow    { to { background-position: 220% 0; } }
+@keyframes capv-scan    { 0% { transform: translateX(-120%); } 55%, 100% { transform: translateX(320%); } }
+@keyframes capv-load    { 0% { transform: scaleX(0); } 72% { transform: scaleX(1); opacity: 1; } 100% { transform: scaleX(1); opacity: 0; } }
+@keyframes capv-breathe { 0%, 100% { box-shadow: 0 0 14px rgba(0, 190, 255, 0.12), inset 0 0 14px rgba(0, 190, 255, 0.05); } 50% { box-shadow: 0 0 30px rgba(0, 220, 255, 0.34), inset 0 0 20px rgba(0, 220, 255, 0.14); } }
+@keyframes capv-sheen   { 0% { transform: translateX(-140%) skewX(-14deg); } 44%, 100% { transform: translateX(320%) skewX(-14deg); } }
+@keyframes capv-drift   { to { background-position: 34px 26px, -41px 33px, 55px -47px, -63px -53px, 0 0; } }
+@keyframes capv-flicker { 0%, 7%, 9%, 13%, 100% { opacity: 0.95; } 8% { opacity: 0.20; } 12% { opacity: 0.45; } 47% { opacity: 0.95; } 48% { opacity: 0.30; } 49% { opacity: 0.95; } }
+@keyframes capv-ring    { 0% { opacity: 0.70; transform: scale(1); } 100% { opacity: 0; transform: scale(1.35, 1.9); } }
+@keyframes capv-laser   { 0% { left: 0; } 100% { left: 100%; } }
+@keyframes capv-spin    { to { transform: rotate(360deg); } }
+@keyframes capv-glitch-a { 0% { opacity: 0; transform: translateX(-6px); } 30% { opacity: 0.85; transform: translateX(5px); } 60% { opacity: 0.20; transform: translateX(-3px); } 100% { opacity: 0; transform: translateX(4px); } }
+@keyframes capv-glitch-b { 0% { opacity: 0; transform: translateX(5px); } 35% { opacity: 0.75; transform: translateX(-4px); } 70% { opacity: 0.25; transform: translateX(3px); } 100% { opacity: 0; transform: translateX(-5px); } }
+
+/* 系统开了"减少动态效果"：所有变体的动画停掉，只留静态长相 */
+@media (prefers-reduced-motion: reduce) {
+  .cap[class*='v'],
+  .cap[class*='v']::before,
+  .cap[class*='v']::after,
+  .cap[class*='v'] .fx,
+  .cap[class*='v'] .fx::before,
+  .cap[class*='v'] .fx::after,
+  .cap[class*='v'] .cap__label,
+  .cap[class*='v'] .cap__label::before,
+  .cap[class*='v'] .cap__label::after {
+    animation: none !important;
+  }
+}
+

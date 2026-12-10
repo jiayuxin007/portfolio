@@ -1,0 +1,1406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>WORK 01 · Rigetto del trapianto · Art Works</title>
+<meta name="description" content="WORK 01 — Rigetto del trapianto / Transplant Rejection. Real-time 3D magic cube and artwork video, presented as a full-screen image.">
+
+<!-- 和 works.html 同一套像素字体 / 同一枚图标：从画廊点进来时 HUD 语言不能断。
+     标题也换成了这套像素字，页面不再需要衬线体，所以不再加载 Cormorant Garamond。 -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+
+<!-- 胶囊按钮 / 胶囊导航框：与首页、works.html 共用同一个组件 -->
+<link rel="stylesheet" href="asset/ui/capsule.css">
+<link rel="stylesheet" href="asset/ui/capsule-combo.css">
+
+<!-- 3.3MB 的照片就是内容本身：尽早开始下载 -->
+<link rel="preload" as="image" href="asset/picture/image-1787499562685.png" fetchpriority="high">
+
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%2212%22 fill=%22none%22 stroke=%22%23ff4fd8%22 stroke-width=%221.5%22/%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%223%22 fill=%22%23ff4fd8%22/%3E%3C/svg%3E">
+
+<style>
+  /* ============================================================
+     作品详情页 · WORK 01 / Rigetto del trapianto
+     ------------------------------------------------------------
+     和 works.html 共用同一套 HUD 语言（胶囊按钮、像素字、扫描线、
+     四角留白）；区别只有一处：这一页没有 WebGL 画布，
+     整张 1672×941 的照片就是画面本身，作品视频是画面的中心。
+
+     排版：
+       左上 返回 works.html
+       中央 视频播放器（封面 → 点击播放 / 暂停 / 全屏）
+       左下 作品名（唯一可见文字，跟着 IT / EN 走）
+       右下 语言开关
+     ============================================================ */
+  :root {
+    --ink: #03040a;                 /* 与 works.html 同一个底色 */
+    --accent: #ff4fd8;              /* WORK 01 的强调色（与画廊里一致） */
+    --accent-soft: rgba(255, 79, 216, 0.30);
+    --text: rgba(226, 238, 255, 0.92);
+    --text-dim: rgba(170, 190, 220, 0.46);
+    --mono: 'Press Start 2P', 'Zpix', 'Courier New', monospace;
+    --hud-x: clamp(18px, 4.6vw, 64px);
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body { height: 100%; }
+
+  html { background: var(--ink); }
+
+  body {
+    margin: 0;
+    overflow: hidden;
+    background: var(--ink);
+    color: var(--text);
+    cursor: default;
+    /* 手机上整页拖拽会触发下拉刷新 / 回弹；详情页是一整屏，不需要滚动 */
+    overscroll-behavior: none;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* ============================================================
+     背景照片
+     ------------------------------------------------------------
+     object-fit: cover 让 16:9 的原图在任何比例下都铺满；
+     34 秒一个来回的缓慢推镜只让静止的一页有一点呼吸，
+     幅度压得很小，不抢画面里的手 / 机械臂 / 魔方。
+     ============================================================ */
+  .backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    background: #0a0a10;
+    pointer-events: none;
+  }
+
+  .backdrop img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 47%;
+    transform: scale(1.06);
+    animation: drift 34s ease-in-out infinite alternate;
+    filter: saturate(0.94) contrast(1.02);
+    user-select: none;
+    -webkit-user-drag: none;
+    will-change: transform;
+  }
+
+  @keyframes drift {
+    from { transform: scale(1.06) translate3d(0, 0, 0); }
+    to   { transform: scale(1.13) translate3d(-1.2%, -1.4%, 0); }
+  }
+
+  /* 压暗：照片是主角，但压在它上面的字必须读得清。
+     上 / 下各一条线性渐变（给 HUD 和标题），外面再罩一层暗角。 */
+  .scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background:
+      linear-gradient(180deg,
+        rgba(2, 3, 9, 0.72) 0%,
+        rgba(2, 3, 9, 0.24) 16%,
+        rgba(2, 3, 9, 0) 32%),
+      linear-gradient(0deg,
+        rgba(2, 3, 9, 0.90) 0%,
+        rgba(2, 3, 9, 0.62) 24%,
+        rgba(2, 3, 9, 0.12) 52%,
+        rgba(2, 3, 9, 0) 72%),
+      radial-gradient(124% 96% at 50% 42%,
+        rgba(0, 0, 0, 0) 34%,
+        rgba(2, 3, 9, 0.42) 76%,
+        rgba(2, 3, 9, 0.88) 100%);
+  }
+
+  /* 扫描线：和 works.html 同一层极淡的 CRT 网格，破掉“干净照片”的塑料感 */
+  .grain {
+    position: fixed;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+    opacity: 0.45;
+    background: repeating-linear-gradient(
+      0deg,
+      rgba(255, 255, 255, 0.030) 0 1px,
+      rgba(0, 0, 0, 0) 1px 3px
+    );
+    mix-blend-mode: overlay;
+  }
+
+  /* 返回 works.html 时的黑场（与 works.html 回首页同一段节奏） */
+  #page-fade {
+    position: fixed;
+    inset: 0;
+    z-index: 120;
+    background: #000;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.36s ease-in;
+  }
+
+  #page-fade.is-on { opacity: 1; }
+  /* ============================================================
+     HUD
+     ------------------------------------------------------------
+     .hud 关掉指针事件，让空白处的拖动 / 滚轮落到页面上；.cap 自己再打开。
+     ============================================================ */
+  .hud {
+    position: absolute;
+    top: clamp(18px, 4.2vh, 46px);
+    z-index: 6;
+    pointer-events: none;
+  }
+
+  .hud--left { left: var(--hud-x); }
+
+  .hud > .cap { pointer-events: auto; }
+
+  /* ============================================================
+     返回键：和 works.html / 首页同一枚几何折返符号
+     ------------------------------------------------------------
+     符号画在 18×16 的方框里，2px 等粗、全部直角 / 45°、方头方角，
+     颜色取 currentColor：悬停 / 键盘聚焦时跟着胶囊文字自动提亮。
+     ============================================================ */
+  .cap--home {
+    --cap-pad-x: 13px;          /* 没有文字撑宽，内边距收窄，胶囊接近方形 */
+  }
+
+  .cap--home .cap__label {
+    margin-right: 0;
+    display: flex;
+    line-height: 0;             /* 去掉行盒的基线空隙，图标才是真的居中 */
+  }
+
+  .glyph-back {
+    display: block;
+    width: 18px;
+    height: 16px;
+    transition: transform var(--cap-dur) var(--cap-ease);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .cap--home:hover .glyph-back { transform: translateX(-2px); }
+  }
+
+  /* ============================================================
+     标题 + 简介（播放器正下方）
+     ------------------------------------------------------------
+     整块和播放器同宽、居中：先是一行作品名，换行后是一段小字号简介。
+     标题 / 简介都跟着 IT / EN 换语言（见脚本里的 TITLE / DESC）。
+     ============================================================ */
+  .content {
+    position: relative;
+    z-index: 5;
+    flex: 0 0 auto;
+    width: var(--work-col);
+    max-width: 100%;
+    text-align: center;
+    pointer-events: none;
+  }
+
+  /* 作品名：像素字（Press Start 2P），和 works.html 底部的 caption 标题、
+     画廊 HUD 是同一套字（--mono）。
+     像素字是等宽的、字号 ≈ 字宽：最长的是意大利语 "RIGETTO DEL TRAPIANTO"
+     （21 字符），所以字号上限取列宽的 1/22，再配合 nowrap —— 两种语言都
+     保证只有一行，永远不会折行。
+     一律 uppercase —— 和 HUD 里其它像素字一致，也不怕两种语言大小写不同。 */
+  .title {
+    margin: 0 0 clamp(7px, 1.3vh, 13px);
+    font-family: var(--mono);
+    font-weight: 400;
+    font-size: min(clamp(11px, 3.1vh, 34px), calc(var(--work-col) / 22));
+    line-height: 1.35;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: #fff;
+    text-shadow:
+      0 2px 40px rgba(0, 0, 0, 0.85),
+      0 0 90px rgba(0, 0, 0, 0.55);
+  }
+
+  /* 简介：标题下面另起一行，字号明显小于标题，用可读的等宽正文。
+     列宽与字号联动（0.019 × 列宽），行数在常见视口里恒定在 7–13 行，
+     所以整块高度跟着播放器一起按视口缩放，不会撑出第二屏。
+     正文两端对齐（最后一行居中），和上方居中的标题 / 播放器对齐。 */
+  .desc {
+    margin: 0 auto;
+    max-width: 88ch;
+    font-family: "SFMono-Regular", Consolas, "Courier New", monospace;
+    font-size: clamp(10.5px, calc(var(--work-col) * 0.019), 15px);
+    line-height: 1.6;
+    letter-spacing: 0.005em;
+    color: rgba(216, 232, 250, 0.72);
+    text-shadow: 0 1px 14px rgba(0, 0, 0, 0.9);
+    text-align: justify;
+    text-align-last: center;
+    text-wrap: pretty;
+  }
+
+  /* ============================================================
+     作品视频（画面中央）
+     ------------------------------------------------------------
+     播放器是一块 16:9 的“屏幕”，压在照片中心：
+       · 未播放：封面（rigetto-poster-18s.jpg = 成片第 18 秒那一帧）+ 中央播放大胶囊
+       · 播放中：封面淡出，底部落下一条胶囊控制条（时间 / 进度 / 暂停 / 全屏）
+       · 全屏：容器整体进入全屏，控制条跟着画面走
+     尺寸同时受宽度和高度约束（calc 里的预留高度 = 标题 + HUD），
+     所以 1440×900 / 390×844 / 横屏矮窗口都不会压到左下标题。
+     ============================================================ */
+  .work {
+    position: fixed;
+    inset: 0;
+    z-index: 4;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(10px, 1.8vh, 18px);
+    /* 上留返回键、下留语言开关；下边多留一点，让整列的视觉重心略偏上 */
+    padding: clamp(52px, 8vh, 84px) var(--hud-x) clamp(56px, 11vh, 96px);
+    pointer-events: none;
+
+    /* 播放器宽度：同时受宽度与高度约束。
+       (视口高度 - 48vh) 换算成 16:9 的画面宽度 —— 剩下那 48vh
+       正好留给上下留白 + 标题 + 简介，所以整列永远是一屏。 */
+    --col-vw: 86vw;
+    --col-max: 920px;
+    --col-min: 240px;
+    --reserve-y: 48vh;
+    --view-y: 100vh;
+    --work-col: min(var(--col-vw), var(--col-max),
+                    max(var(--col-min),
+                        calc((var(--view-y) - var(--reserve-y)) * 16 / 9)));
+  }
+
+  /* 移动端浏览器地址栏会用 dvh 收放：按“当前可见高度”算，底部简介不会被顶出去 */
+  @supports (height: 100dvh) {
+    .work { --view-y: 100dvh; }
+  }
+
+  .player {
+    position: relative;
+    flex: 0 0 auto;
+    width: var(--work-col);
+    padding: clamp(8px, 1.1vw, 14px);
+    transform: translateY(18px);
+    pointer-events: auto;
+    isolation: isolate;
+    opacity: 0;
+    transition: opacity 1s ease 0.12s, transform 1.1s var(--ease) 0.12s;
+  }
+
+  /* 玻璃框画在 ::before：轨道光晕走负 z-index，才会压在框下面 */
+  .player::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border: 1px solid rgba(150, 205, 255, 0.26);
+    border-radius: clamp(20px, 2.2vw, 30px);
+    background:
+      linear-gradient(145deg, rgba(0, 255, 255, 0.07), transparent 28%),
+      linear-gradient(315deg, rgba(255, 79, 216, 0.09), transparent 34%),
+      rgba(3, 4, 10, 0.66);
+    box-shadow:
+      inset 0 0 50px rgba(90, 170, 255, 0.06),
+      0 0 80px rgba(255, 79, 216, 0.10),
+      0 35px 90px rgba(0, 0, 0, 0.55);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+  }
+
+  /* 屏幕：16:9，圆角内嵌在玻璃框里 */
+  .screen {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border-radius: clamp(13px, 1.6vw, 21px);
+    background: #000;
+    box-shadow:
+      inset 0 0 70px rgba(0, 0, 0, 0.45),
+      0 0 0 1px rgba(255, 255, 255, 0.04);
+  }
+
+  /* 屏幕表面：左右两侧极淡的青 / 品红，外面一圈暗角。
+     压在封面与画面之上，只做气氛，不挡点击（pointer-events: none）。 */
+  .screen::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    pointer-events: none;
+    background:
+      linear-gradient(90deg, rgba(0, 255, 255, 0.05), transparent 11%, transparent 89%, rgba(255, 79, 216, 0.06)),
+      radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(1, 3, 10, 0.34));
+    mix-blend-mode: screen;
+  }
+
+  body.is-ready .player {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* 正片：本机 mp4 直接铺满 16:9 的屏幕（object-fit: cover 吃掉个别比例差）。
+     封面压在它上面；preload="metadata" 只先读时长与首帧，不白占带宽。 */
+  .player__video {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    background: #000;
+  }
+
+  /* 封面：播放前压住视频。中央是站点胶囊组件的大号播放键，
+     外面套一圈椭圆轨道（悬停时收进来一点，像光环在对焦）。 */
+  .player__cover {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    /* 封面 = 成片第 18 秒那一帧（rigetto-poster-18s.jpg），上面压两层渐变，
+       让中央的播放胶囊在亮部也读得清。点开后封面退场，底下的正片接手。 */
+    background-image:
+      radial-gradient(ellipse at center, rgba(4, 8, 18, 0.12), rgba(2, 4, 10, 0.58)),
+      linear-gradient(180deg, rgba(2, 4, 10, 0.10), rgba(2, 4, 10, 0.48)),
+      url("asset/picture/rigetto-poster-18s.jpg");
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    transition: opacity 0.5s ease, visibility 0.5s;
+  }
+
+  .player__cover::before {
+    content: "";
+    position: absolute;
+    inset: 8%;
+    border: 1px solid rgba(200, 235, 255, 0.16);
+    border-radius: 50%;
+    box-shadow: 0 0 80px rgba(0, 255, 255, 0.05);
+    pointer-events: none;
+    transition: inset 0.5s var(--ease), border-color 0.3s ease;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .player__cover:hover::before {
+      inset: 7%;
+      border-color: rgba(0, 255, 255, 0.34);
+    }
+  }
+
+  /* 只要不再是 idle（播放 / 暂停 / 放完），封面就退场，让出画面。
+     暂停时不弹回封面：控制条还在，按一下就能接着放。 */
+  .player:not([data-state='idle']) .player__cover {
+    opacity: 0;
+    visibility: hidden;
+  }
+
+  .player__start {
+    --cap-min-h: 66px;
+    --cap-pad-x: 28px;
+    position: relative;     /* 压在封面的轨道圆环之上 */
+    z-index: 1;
+  }
+
+  .player__start .cap__label {
+    display: flex;
+    margin-right: 0;
+    line-height: 0;
+  }
+
+  .player__start svg {
+    width: 22px;
+    height: 26px;
+    transform: translateX(2px);  /* 三角形视觉重心偏左，往右补 2px */
+  }
+
+  /* ============================================================
+     控制条：贴着画面底部的一条胶囊，播放中才浮出来
+     ------------------------------------------------------------
+     只有四件事：时间 / 进度 / 暂停 / 全屏。不做音量条 —— 系统音量就够了，
+     多一条只会把 16:9 的画面压得更小。
+     ============================================================ */
+  .player__rail {
+    position: absolute;
+    z-index: 3;
+    left: clamp(10px, 2.6%, 18px);
+    right: clamp(10px, 2.6%, 18px);
+    bottom: clamp(9px, 2.2%, 15px);
+    display: flex;
+    align-items: center;
+    gap: clamp(7px, 1.4%, 11px);
+    padding: 6px 7px 6px 12px;
+    border: 1px solid rgba(150, 205, 255, 0.22);
+    border-radius: 999px;
+    background: rgba(3, 6, 14, 0.6);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    -webkit-backdrop-filter: blur(10px) saturate(1.15);
+    backdrop-filter: blur(10px) saturate(1.15);
+    opacity: 0;
+    transform: translateY(8px);
+    transition: opacity 0.36s ease, transform 0.4s var(--ease);
+    pointer-events: none;
+  }
+
+  /* idle 时画面归封面，控制条不露面 */
+  .player:not([data-state='idle']) .player__rail {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+  }
+
+  .rail__time {
+    flex: 0 0 auto;
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 0.06em;
+    font-variant-numeric: tabular-nums;
+    color: rgba(226, 238, 255, 0.72);
+    white-space: nowrap;
+  }
+
+  /* 进度条本身只有 3px 高，靠 ::before 把可点区域垫到 23px */
+  .rail__track {
+    position: relative;
+    flex: 1 1 auto;
+    height: 3px;
+    border-radius: 999px;
+    background: rgba(200, 235, 255, 0.18);
+    cursor: pointer;
+    touch-action: none;
+  }
+
+  .rail__track::before {
+    content: "";
+    position: absolute;
+    left: -4px;
+    right: -4px;
+    top: -10px;
+    bottom: -10px;
+  }
+
+  .rail__track:focus-visible {
+    outline: 1px solid rgba(0, 255, 255, 0.6);
+    outline-offset: 4px;
+  }
+
+  .rail__fill {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 0;
+    border-radius: inherit;
+    background: linear-gradient(90deg, rgba(0, 255, 255, 0.85), rgba(255, 79, 216, 0.9));
+    box-shadow: 0 0 12px rgba(255, 79, 216, 0.35);
+    pointer-events: none;
+  }
+
+  /* 两枚圆按钮：暂停 / 播放、全屏 */
+  .player__btn {
+    flex: 0 0 auto;
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border: 1px solid rgba(150, 205, 255, 0.2);
+    border-radius: 50%;
+    background: rgba(8, 12, 24, 0.55);
+    color: rgba(232, 244, 255, 0.9);
+    cursor: pointer;
+    transition: border-color 0.25s ease, color 0.25s ease, background 0.25s ease;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .player__btn:hover {
+      border-color: rgba(0, 255, 255, 0.5);
+      background: rgba(0, 255, 255, 0.1);
+      color: #fff;
+    }
+  }
+
+  .player__btn:focus-visible {
+    outline: 1px solid rgba(0, 255, 255, 0.6);
+    outline-offset: 2px;
+  }
+
+  .player__btn svg { width: 12px; height: 12px; display: block; }
+
+  /* 两枚图标叠在同一格里，由 data-state / .is-fullscreen 决定谁露面。
+     选择器要比 `.player__btn svg` 更具体，否则 display 收不回来。 */
+  .player__btn .ico-pause,
+  .player__btn .ico-compress { display: none; }
+  .player[data-state='playing'] .player__btn .ico-play { display: none; }
+  .player[data-state='playing'] .player__btn .ico-pause { display: block; }
+  .player.is-fullscreen .player__btn .ico-expand { display: none; }
+  .player.is-fullscreen .player__btn .ico-compress { display: block; }
+
+  /* 全屏：整块容器铺满，画面按 16:9 居中（另一方向留黑是正常的） */
+  .player:fullscreen,
+  .player:-webkit-full-screen {
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    transform: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #000;
+  }
+
+  .player:fullscreen::before,
+  .player:-webkit-full-screen::before,
+  .player:fullscreen .halo,
+  .player:-webkit-full-screen .halo { display: none; }
+
+  .player:fullscreen .screen,
+  .player:-webkit-full-screen .screen {
+    width: min(100vw, calc(100vh * 16 / 9));
+    border-radius: 0;
+  }
+
+  /* 轨道光晕：三层椭圆，速度 / 方向各不相同，压在玻璃框下面缓慢漂移 */
+  .halo {
+    position: absolute;
+    z-index: -2;
+    left: 50%;
+    top: 50%;
+    width: 111%;
+    height: 142%;
+    transform: translate(-50%, -50%) rotate(-9deg);
+    border: 1px solid rgba(255, 79, 216, 0.18);
+    border-radius: 50%;
+    pointer-events: none;
+    animation: haloDrift 26s ease-in-out infinite alternate;
+  }
+
+  .halo--b {
+    width: 121%;
+    height: 162%;
+    transform: translate(-50%, -50%) rotate(12deg);
+    border-color: rgba(0, 255, 255, 0.14);
+    animation-duration: 34s;
+    animation-direction: alternate-reverse;
+  }
+
+  .halo--c {
+    width: 103%;
+    height: 120%;
+    border-color: rgba(255, 79, 216, 0.08);
+    transform: translate(-50%, -50%) rotate(-2deg);
+    animation-duration: 20s;
+  }
+
+  /* 环上的两枚小光点：一枚品红、一枚青，让轨道有“在走”的暗示 */
+  .halo::before,
+  .halo::after {
+    content: "";
+    position: absolute;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 14px 3px rgba(255, 79, 216, 0.4);
+  }
+
+  .halo::before { width: 4px; height: 4px; top: 12%; left: 19%; }
+  .halo::after {
+    width: 3px;
+    height: 3px;
+    right: 9%;
+    bottom: 25%;
+    background: rgba(0, 255, 255, 0.9);
+    box-shadow: 0 0 14px 3px rgba(0, 255, 255, 0.4);
+  }
+
+  .halo--b::before { top: auto; left: auto; right: 18%; bottom: 14%; }
+  .halo--b::after { left: 11%; bottom: auto; top: 28%; }
+
+  @keyframes haloDrift {
+    from { transform: translate(-50%, -50%) rotate(-9deg) scale(0.985); }
+    to   { transform: translate(-50%, -50%) rotate(1deg) scale(1.015); }
+  }
+
+  /* 语言切换（右下角胶囊分段开关，和首页 / works.html 同一个组件） */
+  .lang-switch {
+    position: fixed;
+    right: var(--hud-x);
+    bottom: clamp(18px, 4.2vh, 46px);
+    z-index: 7;
+    pointer-events: auto;
+  }
+  /* ============================================================
+     载入层：纯黑，什么都不画
+     ------------------------------------------------------------
+     照片本身就是内容，不需要进度条。黑帘只负责“黑着 → 照片出现”，
+     图片解码完（或兜底超时）就撤层。
+     ============================================================ */
+  #curtain {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    background: var(--ink);
+    transition: opacity 0.8s ease 0.05s, visibility 0.8s;
+  }
+
+  body.is-ready #curtain { opacity: 0; visibility: hidden; }
+
+  /* 进场：黑帘撤掉的同时，字从下往上轻轻落位（HUD 晚半拍） */
+  .content > * {
+    opacity: 0;
+    transform: translateY(16px);
+    transition: opacity 0.9s ease, transform 0.9s var(--ease);
+  }
+
+  body.is-ready .content > * { opacity: 1; transform: none; }
+  body.is-ready .content > :nth-child(1) { transition-delay: 0.38s; }
+  body.is-ready .content > :nth-child(2) { transition-delay: 0.46s; }
+
+  .hud, .lang-switch {
+    opacity: 0;
+    transition: opacity 0.7s ease 0.34s;
+  }
+
+  body.is-ready .hud,
+  body.is-ready .lang-switch { opacity: 1; }
+
+  /* ============================================================
+     响应式
+     ============================================================ */
+  @media (max-width: 720px) {
+    :root { --hud-x: 14px; }
+
+    .hud { top: 16px; }
+
+    /* 竖屏：列宽交给 94vw，高度预留 46vh 给标题 + 简介 */
+    .work {
+      --col-vw: 94vw;
+      --col-max: 560px;
+      --col-min: 220px;
+      --reserve-y: 46vh;
+      gap: clamp(9px, 1.6vh, 14px);
+      padding: clamp(58px, 9vh, 84px) 14px clamp(50px, 7vh, 68px);
+    }
+
+    /* 小屏上轨道光晕会压到画面，收起来只留框与播放胶囊 */
+    .halo { display: none; }
+    .player__cover::before { inset: 6%; }
+
+    /* 控制条在小屏上贴边收窄，按钮小一号，时间让位给进度 */
+    .player__rail {
+      left: 7px;
+      right: 7px;
+      bottom: 7px;
+      gap: 6px;
+      padding: 5px 5px 5px 9px;
+    }
+    .rail__time { font-size: 8px; }
+    .player__btn { width: 23px; height: 23px; }
+    .title {
+      margin-bottom: clamp(8px, 1.4vh, 12px);
+      font-size: min(clamp(12px, 4.2vw, 26px), calc(var(--work-col) / 22));
+    }
+    .desc {
+      max-width: 96ch;
+      font-size: clamp(10.5px, calc(var(--work-col) * 0.032), 14px);
+    }
+    .lang-switch { bottom: 16px; }
+  }
+
+  /* 横屏手机 / 矮窗口：文字也要留在屏幕里，播放器再收一号 */
+  @media (max-height: 560px) {
+    .work {
+      --reserve-y: 54vh;
+      gap: 8px;
+      padding: clamp(40px, 7vh, 52px) var(--hud-x) clamp(40px, 7vh, 52px);
+    }
+    /* 矮窗口里画面下面空间有限：播放胶囊收一号 */
+    .player__start {
+      --cap-min-h: 50px;
+      --cap-pad-x: 22px;
+    }
+    .player__start svg { width: 17px; height: 20px; }
+    .title {
+      margin-bottom: 6px;
+      font-size: min(clamp(10px, 3.4vh, 18px), calc(var(--work-col) / 22));
+    }
+    .desc {
+      max-width: 100ch;
+      font-size: clamp(9px, 1.9vh, 11px);
+      line-height: 1.55;
+    }
+  }
+
+  /* 特别矮的横屏手机：再压一点，简介至少完整落在屏幕里 */
+  @media (max-height: 480px) {
+    .work {
+      --reserve-y: 58vh;
+      gap: 6px;
+      padding: 32px var(--hud-x) 30px;
+    }
+    .title {
+      margin-bottom: 5px;
+      font-size: min(clamp(9px, 3.2vh, 14px), calc(var(--work-col) / 22));
+    }
+    .desc {
+      font-size: clamp(8px, 1.9vh, 9.5px);
+      line-height: 1.45;
+    }
+  }
+
+  /* 系统开了“减少动态效果”：推镜、进场、扫描线全部静止，只留内容 */
+  @media (prefers-reduced-motion: reduce) {
+    .backdrop img {
+      animation: none;
+      transform: none;
+    }
+
+    .grain { display: none; }
+    .halo { animation: none; }
+    .content > *,
+    .player,
+    .player__rail,
+    .hud,
+    .lang-switch,
+    #curtain { transition: none !important; }
+    .content > * { opacity: 1; transform: none; }
+    .player { opacity: 1; }
+    .hud, .lang-switch { opacity: 1; }
+    .glyph-back { transition: none; }
+    .cap--home:hover .glyph-back { transform: none; }
+  }
+
+</style>
+</head>
+<body class="skin-combo">
+
+  <!-- 背景：整张照片就是这一页的画面（作品本身的展示图） -->
+  <div class="backdrop">
+    <img id="backdrop-img"
+         src="asset/picture/image-1787499562685.png"
+         alt="A human hand and a robotic arm meeting over a Rubik's cube on rocky ground."
+         decoding="async"
+         fetchpriority="high">
+  </div>
+
+  <div class="scrim" aria-hidden="true"></div>
+  <div class="grain" aria-hidden="true"></div>
+
+  <!-- 返回 works.html 时的黑场 -->
+  <div id="page-fade" aria-hidden="true"></div>
+
+  <!-- 返回画廊（左上）：全页唯一会跳走的按钮。
+       胶囊组件负责外观；跳转前先压黑，和 works.html 回首页是同一段节奏。
+       按钮上不写字：一枚几何折返符号，名字给读屏走 aria-label，
+       悬停提示走 title，两者共用 nav.backLabel 一个 key。 -->
+  <nav class="hud hud--left">
+    <a class="cap cap--nav cap--hud cap--home" href="works.html" id="nav-works"
+       aria-label="Back to works" data-i18n-aria="nav.backLabel"
+       title="Back to works" data-i18n-title="nav.backLabel">
+      <span class="cap__row">
+        <span class="cap__label" aria-hidden="true">
+          <svg class="glyph-back" viewBox="0 0 18 16" width="18" height="16"
+               fill="none" stroke="currentColor" stroke-width="2"
+               stroke-linecap="butt" stroke-linejoin="miter" focusable="false">
+            <path d="M8.5 14 4 10l4.5-4"/>
+            <path d="M8.5 10H15V3"/>
+          </svg>
+        </span>
+      </span>
+    </a>
+  </nav>
+
+  <!-- 画面主体：上方视频播放器，下方一行标题 + 一段小字号简介。
+       三者共用同一列宽，整列在视口里居中偏上，保证一屏放下、不出现滚动。 -->
+  <main class="work" aria-labelledby="work-title" aria-describedby="work-desc">
+    <section class="player" id="player" data-state="idle"
+             aria-label="Artwork video">
+      <!-- 轨道光晕：三层椭圆，压在玻璃框下面缓慢漂移 -->
+      <span class="halo halo--c" aria-hidden="true"></span>
+      <span class="halo" aria-hidden="true"></span>
+      <span class="halo halo--b" aria-hidden="true"></span>
+
+      <div class="screen">
+        <!-- 正片：本机 mp4（母版 193MB，见 asset/video/）。preload="metadata"
+             只先读时长与首帧，不白占带宽；点封面才开始真正加载与播放。 -->
+        <video class="player__video" id="work-video"
+               src="asset/video/Rigetto del trapianto(1).mp4"
+               poster="asset/picture/rigetto-poster-18s.jpg"
+               preload="metadata" playsinline
+               aria-label="Artwork video"></video>
+
+        <!-- 封面：整块可点，中央一枚播放胶囊（键盘焦点落在按钮上）。
+             底图是成片第 18 秒那一帧（标题卡 TRANSPLANT REJECTION / JIA YUXIN
+             完整落定、峡谷转亮的镜头），由母版 mp4 抽出，见 CSS 里
+             .player__cover 的 background-image：
+               ffmpeg -ss 18 -i "asset/video/Rigetto del trapianto(1).mp4" -frames:v 1 \
+                      -vf scale=1280:720 -q:v 3 asset/picture/rigetto-poster-18s.jpg
+             换封面就重跑上面这行、改个时间码和文件名即可（图片走 vercel.json 里的
+             immutable 缓存，所以文件名带 18s，不要原地覆盖旧图）。 -->
+        <div class="player__cover" id="player-cover">
+          <button type="button" class="cap cap--lg cap--hud player__start"
+                  id="video-start" aria-label="Play video" title="Play video"
+                  data-i18n-aria="video.play" data-i18n-title="video.play">
+            <span class="cap__row">
+              <span class="cap__label" aria-hidden="true">
+                <svg viewBox="0 0 22 26" width="22" height="26"
+                     fill="currentColor" focusable="false">
+                  <path d="M2 2.4 20 13 2 23.6Z"/>
+                </svg>
+              </span>
+            </span>
+          </button>
+        </div>
+
+        <!-- 控制条：时间 / 进度 / 暂停 / 全屏。播放中才浮出来（见 data-state）。 -->
+        <div class="player__rail" id="video-rail">
+          <span class="rail__time" aria-hidden="true">
+            <span id="video-current">0:00</span> / <span id="video-duration">0:00</span>
+          </span>
+
+          <div class="rail__track" id="video-track" role="slider" tabindex="0"
+               aria-label="Seek" aria-valuemin="0" aria-valuemax="100"
+               aria-valuenow="0" aria-valuetext="0:00 / 0:00">
+            <span class="rail__fill" id="video-fill"></span>
+          </div>
+
+          <button type="button" class="player__btn" id="video-toggle"
+                  aria-label="Pause video" title="Pause video">
+            <svg class="ico-play" viewBox="0 0 24 24" fill="currentColor"
+                 aria-hidden="true" focusable="false"><path d="M7 4.4v15.2L20 12Z"/></svg>
+            <svg class="ico-pause" viewBox="0 0 24 24" fill="currentColor"
+                 aria-hidden="true" focusable="false"><path d="M7 4.4h3.7v15.2H7zM13.3 4.4H17v15.2h-3.7z"/></svg>
+          </button>
+
+          <button type="button" class="player__btn" id="video-full"
+                  aria-label="Fullscreen" title="Fullscreen">
+            <svg class="ico-expand" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="1.9" stroke-linecap="round"
+                 aria-hidden="true" focusable="false"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+            <svg class="ico-compress" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="1.9" stroke-linecap="round"
+                 aria-hidden="true" focusable="false"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>
+          </button>
+        </div>
+
+      </div>
+    </section>
+
+    <div class="content">
+      <h1 class="title" id="work-title">Transplant Rejection</h1>
+      <p class="desc" id="work-desc">Inside a futuristic psychiatric hospital tightly governed by AI, an amnesiac cleaner robot named T-1954 pushes open the door to a long-sealed room. Amid the clutter and disarray, only three objects feel strikingly out of place: an open umbrella sheltered from no rain, a scrambled Rubik’s cube, and a computer. With every "system calibration" and pieced-together fragment, a buried past of trauma, surveillance, and forced modification begins to awaken—is the machine hallucinating, or has a soul been trapped in the wrong shell?</p>
+    </div>
+  </main>
+
+  <!-- 右下：语言开关（与首页 / works.html 共用同一个 localStorage 键） -->
+  <div class="cap-group lang-switch" id="lang-switch" role="group" aria-label="Lingua / Language">
+    <button type="button" class="cap cap--sm cap--hud is-active" data-lang="en" aria-pressed="true">
+      <span class="cap__row"><span class="cap__label">EN</span></span>
+    </button>
+    <button type="button" class="cap cap--sm cap--hud" data-lang="it" aria-pressed="false">
+      <span class="cap__row"><span class="cap__label">IT</span></span>
+    </button>
+  </div>
+
+  <!-- 载入黑帘 -->
+  <div id="curtain" aria-hidden="true"></div>
+
+  <!-- 胶囊按钮的行为层（零依赖、非 module），必须排在下面的普通脚本之前 -->
+  <script src="asset/ui/capsule.js"></script>
+
+  <!-- 组合皮肤自动补 .fx 层（和首页、works.html 一致） -->
+  <script src="asset/ui/capsule-combo.js"></script>
+
+  <script>
+  /* ============================================================
+     作品详情页 · WORK 01 的行为层
+     ------------------------------------------------------------
+     这一页只有五件事需要 JS：
+       ① 语言开关（与首页 / works.html 共用 piano.lang）
+       ② 正片：<video> + 自绘控制条（播放 / 暂停 / 进度 / 全屏）
+       ③ 返回画廊：优先走浏览器历史（works.html 还在往返缓存里）
+       ④ 照片解码完再撤黑帘
+       ⑤ Esc = 返回；浏览器全屏时先让它退全屏
+     ============================================================ */
+
+  (function () {
+    'use strict';
+
+    var LANG_KEY = 'piano.lang';
+
+    /* 作品原文（与 works.html 的 WORKS[0].title 同一份）：
+       详情页的标题与简介都跟着 IT / EN 换，切语言时整段替换。 */
+    var TITLE = { it: 'Rigetto del trapianto', en: 'Transplant Rejection' };
+
+    /* 作品简介（英文 / 意大利文原文）：
+       播放器下方、标题下一行的小字号正文，见 HTML 里的 #work-desc。 */
+    var DESC = {
+      en: 'Inside a futuristic psychiatric hospital tightly governed by AI, an amnesiac cleaner robot named T-1954 pushes open the door to a long-sealed room. Amid the clutter and disarray, only three objects feel strikingly out of place: an open umbrella sheltered from no rain, a scrambled Rubik’s cube, and a computer. With every "system calibration" and pieced-together fragment, a buried past of trauma, surveillance, and forced modification begins to awaken—is the machine hallucinating, or has a soul been trapped in the wrong shell?',
+      it: "All'interno di un futuristico ospedale psichiatrico strettamente controllato dall'IA, un robot addetto alle pulizie colpito da amnesia, T-1954, spinge la porta di una stanza sigillata da tempo. Nel disordine della stanza, solo tre elementi appaiono stridenti fuori contesto: un ombrello aperto al riparo da una pioggia inesistente, un cubo di Rubik scomposto e un computer. A ogni \"calibrazione di sistema\" e frammento ricomposto, si risveglia un passato fatto di traumi, sorveglianza e modifiche forzate: è la macchina ad avere allucinazioni, o un'anima è stata rinchiusa nell'involucro sbagliato?",
+    };
+
+    /* 界面文案：返回键、播放器分组名，以及随状态变化的按钮名
+       （播放 / 暂停、全屏 / 退出全屏）。文案都在 syncVideoLabels() 里落到 DOM。 */
+    var I18N = {
+      en: {
+        'nav.backLabel':  'Back to works',
+        'video.label':    'Artwork video',
+        'video.play':     'Play video',
+        'video.pause':    'Pause video',
+        'video.full':     'Fullscreen',
+        'video.exitFull': 'Exit fullscreen',
+        'video.seek':     'Seek video',
+      },
+      it: {
+        'nav.backLabel':  'Torna alle opere',
+        'video.label':    "Video dell'opera",
+        'video.play':     'Riproduci il video',
+        'video.pause':    'Metti in pausa',
+        'video.full':     'Schermo intero',
+        'video.exitFull': 'Esci da schermo intero',
+        'video.seek':     'Sposta nel video',
+      },
+    };
+
+    var lang = 'en';
+    var langBtns = Array.prototype.slice.call(
+      document.querySelectorAll('#lang-switch [data-lang]')
+    );
+    var titleEl = document.getElementById('work-title');
+    var descEl = document.getElementById('work-desc');
+
+    var player = document.getElementById('player');
+    var video = document.getElementById('work-video');
+    var cover = document.getElementById('player-cover');
+    var startBtn = document.getElementById('video-start');
+    var trackEl = document.getElementById('video-track');
+    var fillEl = document.getElementById('video-fill');
+    var currentEl = document.getElementById('video-current');
+    var durationEl = document.getElementById('video-duration');
+    var toggleBtn = document.getElementById('video-toggle');
+    var fullBtn = document.getElementById('video-full');
+
+    /**
+     * 切换语言：先按 data-i18n / -aria / -title 换掉界面文案，
+     * 再换作品名和简介，最后同步播放器按钮的读屏文案。
+     * @param {'en'|'it'} next
+     * @param {boolean} persist 是否写回 localStorage
+     */
+    function applyLang(next, persist) {
+      lang = next === 'it' ? 'it' : 'en';
+      var dict = I18N[lang];
+
+      document.querySelectorAll('[data-i18n]').forEach(function (el) {
+        var key = el.getAttribute('data-i18n');
+        if (dict[key]) el.textContent = dict[key];
+      });
+      document.querySelectorAll('[data-i18n-aria]').forEach(function (el) {
+        var key = el.getAttribute('data-i18n-aria');
+        if (dict[key]) el.setAttribute('aria-label', dict[key]);
+      });
+      document.querySelectorAll('[data-i18n-title]').forEach(function (el) {
+        var key = el.getAttribute('data-i18n-title');
+        if (dict[key]) el.setAttribute('title', dict[key]);
+      });
+
+      document.documentElement.lang = lang;
+
+      if (titleEl) {
+        titleEl.textContent = TITLE[lang];
+        titleEl.lang = lang;
+      }
+      if (descEl) {
+        descEl.textContent = DESC[lang];
+        descEl.lang = lang;
+      }
+      document.title = 'WORK 01 · ' + TITLE[lang] + ' · Art Works';
+
+      syncVideoLabels();
+
+      langBtns.forEach(function (b) {
+        var on = b.getAttribute('data-lang') === lang;
+        /* 选中态交给胶囊组件：一次 setSelected 同时管 is-active 与 aria-pressed */
+        var cap = window.Capsule && window.Capsule.get ? window.Capsule.get(b) : null;
+        if (cap) cap.setSelected(on);
+        else {
+          b.classList.toggle('is-active', on);
+          b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        }
+      });
+
+      if (persist) {
+        try { localStorage.setItem(LANG_KEY, lang); } catch (e) { /* 隐私模式忽略 */ }
+      }
+    }
+
+    /* 胶囊组件接管外观。语言开关走 selectable + onSelect，和首页 / works.html 同一套接法。 */
+    if (window.Capsule) {
+      langBtns.forEach(function (b) {
+        window.Capsule.bind(b, {
+          payload: { lang: b.getAttribute('data-lang') },
+          selectable: true,
+          selected: b.getAttribute('data-lang') === lang,
+          onSelect: function () { applyLang(b.getAttribute('data-lang'), true); },
+        });
+      });
+
+      var navBind = document.getElementById('nav-works');
+      if (navBind) window.Capsule.bind(navBind);
+    }
+
+    /* 语言：优先跟首页 / works.html 存的同一个键；没存过就按浏览器语言猜 */
+    (function initLang() {
+      var stored = null;
+      try { stored = localStorage.getItem(LANG_KEY); } catch (e) { /* 隐私模式 */ }
+      var guess = (navigator.language || 'en').toLowerCase().indexOf('it') === 0 ? 'it' : 'en';
+      applyLang(stored === 'it' || stored === 'en' ? stored : guess, false);
+    })();
+
+    /* 另一个标签页（或首页 / works.html）改了语言：这边跟着切 */
+    window.addEventListener('storage', function (ev) {
+      if (ev.key === LANG_KEY && (ev.newValue === 'en' || ev.newValue === 'it')) {
+        applyLang(ev.newValue, false);
+      }
+    });
+
+    /* ============================================================
+       正片：本机 mp4 + 自绘控制条
+       ------------------------------------------------------------
+       文件走 asset/video/Rigetto del trapianto(1).mp4（193MB 母版，不进版本库），
+       封面用的是同一支片子第 18 秒那一帧，所以点开前后接的是同一个画面。
+       播放器只有四种状态，全部写在 .player 的 data-state 上：
+         idle     封面盖着，还没开始
+         playing  正在放
+         paused   暂停（控制条留着，按一下接着放）
+         ended    放完（按钮回到「播放」，再按从头放）
+       ============================================================ */
+
+    /** 按钮的读屏名 + 悬停提示，一次改两处 */
+    function setBtnLabel(btn, text) {
+      if (!btn) return;
+      btn.setAttribute('aria-label', text);
+      btn.setAttribute('title', text);
+    }
+
+    /** 秒 → 0:07 / 1:42（分钟不补零，秒补） */
+    function clock(sec) {
+      if (!isFinite(sec) || sec < 0) sec = 0;
+      var m = Math.floor(sec / 60);
+      var s = Math.floor(sec % 60);
+      return m + ':' + (s < 10 ? '0' : '') + s;
+    }
+
+    /** 把 <video> 的真实状态写回 DOM：data-state、进度、时间、aria */
+    function syncState() {
+      if (!video || !player) return;
+
+      var state = 'idle';
+      if (video.ended) state = 'ended';
+      else if (!video.paused) state = 'playing';
+      else if (video.currentTime > 0) state = 'paused';
+      player.setAttribute('data-state', state);
+
+      var dur = video.duration;
+      var pct = isFinite(dur) && dur > 0 ? (video.currentTime / dur) * 100 : 0;
+      if (fillEl) fillEl.style.width = pct.toFixed(2) + '%';
+      if (trackEl) {
+        trackEl.setAttribute('aria-valuenow', String(Math.round(pct)));
+        trackEl.setAttribute('aria-valuetext', clock(video.currentTime) + ' / ' + clock(dur));
+      }
+      if (currentEl) currentEl.textContent = clock(video.currentTime);
+      if (durationEl) durationEl.textContent = clock(dur);
+
+      syncVideoLabels();
+    }
+
+    /** play() 返回 Promise：被浏览器拦下时不要变成未捕获错误 */
+    function playVideo() {
+      if (!video) return;
+      var p = video.play();
+      if (p && p.catch) p.catch(function () { syncState(); });
+    }
+
+    function toggleVideo() {
+      if (!video) return;
+      if (video.paused || video.ended) playVideo();
+      else video.pause();
+    }
+
+    /** 按比例跳转（进度条用）：0 = 开头，1 = 结尾 */
+    function seekToRatio(ratio) {
+      if (!video || !isFinite(video.duration) || video.duration <= 0) return;
+      video.currentTime = Math.max(0, Math.min(1, ratio)) * video.duration;
+      syncState();
+    }
+
+    /** 离场 / 回退时把正片停住：黑场铺开的 0.39s 里不该还在放声音 */
+    function stopPlayer() {
+      if (!video) return;
+      video.pause();
+      try { video.currentTime = 0; } catch (e) { /* 元数据还没到，位置改不了 */ }
+    }
+
+    if (video) {
+      ['loadedmetadata', 'durationchange', 'play', 'playing',
+       'pause', 'ended', 'timeupdate', 'seeked'].forEach(function (evt) {
+        video.addEventListener(evt, syncState);
+      });
+
+      /* 文件没跟着部署 / 编码不支持：退回封面，别留一条空控制条 */
+      video.addEventListener('error', function () {
+        console.warn('[work-01] 正片载入失败：asset/video/Rigetto del trapianto(1).mp4');
+        if (player) player.setAttribute('data-state', 'idle');
+      });
+    }
+
+    /* 随状态变化的读屏文案：播放 / 暂停、全屏 / 退出全屏、进度条 */
+    function syncVideoLabels() {
+      var dict = I18N[lang];
+      var playing = !!player && player.getAttribute('data-state') === 'playing';
+      var full = fullscreenNow();
+
+      if (player) player.setAttribute('aria-label', dict['video.label']);
+      if (video) video.setAttribute('aria-label', dict['video.label']);
+      setBtnLabel(startBtn, dict['video.play']);
+      setBtnLabel(toggleBtn, playing ? dict['video.pause'] : dict['video.play']);
+      setBtnLabel(fullBtn, full ? dict['video.exitFull'] : dict['video.full']);
+      if (trackEl) trackEl.setAttribute('aria-label', dict['video.seek']);
+    }
+
+    /* 点封面任意处、或按中央那枚胶囊都能开播 */
+    if (cover) cover.addEventListener('click', playVideo);
+    if (startBtn) {
+      startBtn.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        playVideo();
+      });
+    }
+    if (toggleBtn) toggleBtn.addEventListener('click', toggleVideo);
+
+    /* 进度条：点一下跳到那儿，按住拖动连续跟手。
+       setPointerCapture 保证手指滑出那条 3px 细线也不断。 */
+    if (trackEl) {
+      var scrubbing = false;
+
+      function ratioFromEvent(ev) {
+        var box = trackEl.getBoundingClientRect();
+        return box.width ? (ev.clientX - box.left) / box.width : 0;
+      }
+
+      trackEl.addEventListener('pointerdown', function (ev) {
+        if (typeof ev.button === 'number' && ev.button !== 0) return;
+        scrubbing = true;
+        if (trackEl.setPointerCapture) trackEl.setPointerCapture(ev.pointerId);
+        seekToRatio(ratioFromEvent(ev));
+        ev.preventDefault();
+      });
+
+      trackEl.addEventListener('pointermove', function (ev) {
+        if (scrubbing) seekToRatio(ratioFromEvent(ev));
+      });
+
+      ['pointerup', 'pointercancel'].forEach(function (evt) {
+        trackEl.addEventListener(evt, function (ev) {
+          if (!scrubbing) return;
+          scrubbing = false;
+          if (trackEl.releasePointerCapture) {
+            try { trackEl.releasePointerCapture(ev.pointerId); } catch (e) { /* 已释放 */ }
+          }
+        });
+      });
+
+      /* 键盘：←/→ 各 5 秒，Home / End 到首尾，空格切换播放 */
+      trackEl.addEventListener('keydown', function (ev) {
+        if (!video) return;
+        if (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft') {
+          ev.preventDefault();
+          video.currentTime = Math.max(0, video.currentTime + (ev.key === 'ArrowRight' ? 5 : -5));
+          syncState();
+        } else if (ev.key === 'Home') {
+          ev.preventDefault();
+          video.currentTime = 0;
+          syncState();
+        } else if (ev.key === 'End') {
+          ev.preventDefault();
+          if (isFinite(video.duration)) video.currentTime = video.duration;
+          syncState();
+        } else if (ev.key === ' ' || ev.key === 'Spacebar') {
+          ev.preventDefault();
+          toggleVideo();
+        }
+      });
+    }
+
+    /* 全屏：整块 .player 进全屏，画面按 16:9 居中，控制条跟着画面走 */
+    function setFullscreen(on) {
+      if (!player) return;
+      var p;
+      if (on) {
+        var req = player.requestFullscreen || player.webkitRequestFullscreen;
+        if (!req) return;
+        p = req.call(player);
+      } else {
+        var exit = document.exitFullscreen || document.webkitExitFullscreen;
+        if (!exit) return;
+        p = exit.call(document);
+      }
+      if (p && p.catch) p.catch(function () { /* 用户拒绝 / 系统不允许：保持原样 */ });
+    }
+
+    ['fullscreenchange', 'webkitfullscreenchange'].forEach(function (evt) {
+      document.addEventListener(evt, function () {
+        if (player) player.classList.toggle('is-fullscreen', fullscreenNow());
+        syncVideoLabels();
+      });
+    });
+
+    if (fullBtn) {
+      fullBtn.addEventListener('click', function () {
+        setFullscreen(!fullscreenNow());
+      });
+    }
+
+    /* 空格 = 播放 / 暂停。焦点在按钮 / 链接上时交给它们自己（空格本来就激活它们） */
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key !== ' ' && ev.key !== 'Spacebar') return;
+      var t = ev.target;
+      if (t && /^(BUTTON|A|INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
+      if (!video) return;
+      ev.preventDefault();
+      toggleVideo();
+    });
+
+    /* 首帧同步一次：把 0:00 / 0:00 与控制条的读屏文案先摆好 */
+    syncState();
+
+    /* ============================================================
+       返程：详情页 → works.html
+       ------------------------------------------------------------
+       从画廊点进来时，works.html 还在往返缓存（bfcache）里：
+       history.back() 直接回到那一帧（模型、翻页位置、语言都原样），
+       比重新载入 25MB 的 GLB 快得多，也不会再演一次载入动画。
+       只有直接打开本页（没有 works 的 referrer）才整页载入画廊。
+       ============================================================ */
+    var fade = document.getElementById('page-fade');
+    var back = document.getElementById('nav-works');
+    var leaving = false;
+
+    function cameFromWorks() {
+      if (history.length < 2) return false;
+      var ref = document.referrer;
+      if (!ref) return false;                 // 外链 / 直接打开：不改写默认行为
+      try {
+        var u = new URL(ref);
+        return u.origin === location.origin && /\/works(\.html)?$/.test(u.pathname);
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function goBack() {
+      if (leaving) return;
+      leaving = true;
+
+      /* 离场先把正片停住：黑场铺开的 0.39s 里不该还在放声音 */
+      stopPlayer();
+
+      var viaBack = cameFromWorks();
+      var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      function leave() {
+        if (viaBack) history.back();
+        else window.location.href = 'works.html';
+      }
+
+      if (!fade || reduced) { leave(); return; }
+      fade.classList.add('is-on');
+      // 等黑场铺满（CSS 0.36s）再走
+      setTimeout(leave, 390);
+    }
+
+    if (back) {
+      back.addEventListener('click', function (ev) {
+        /* 中键 / 组合键 / 新标签页：交还给浏览器，链接本身能开 */
+        if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey || ev.button !== 0) return;
+        ev.preventDefault();
+        goBack();
+      });
+    }
+
+    /** 浏览器现在是不是处于元素全屏（正片的全屏是自己 requestFullscreen 出来的） */
+    function fullscreenNow() {
+      return !!(document.fullscreenElement || document.webkitFullscreenElement);
+    }
+
+    /* Esc 也能退：这是“看完了”最自然的键盘动作。
+       但在全屏里 Esc 先交给浏览器退全屏，不能同时跳回画廊。 */
+    window.addEventListener('keydown', function (ev) {
+      if (ev.key !== 'Escape') return;
+      if (fullscreenNow()) return;
+      ev.preventDefault();
+      goBack();
+    });
+
+    /* 往返缓存：读者在画廊按“前进”回来时，把黑场撤掉、按钮恢复可点 */
+    window.addEventListener('pageshow', function (ev) {
+      if (!ev.persisted) return;
+      leaving = false;
+      if (fade) fade.classList.remove('is-on');
+    });
+
+    /* ============================================================
+       载入：先把 3.3MB 的照片解码完，再撤黑帘
+       ------------------------------------------------------------
+       照片本身就是内容，所以没有进度条；黑帘只负责“黑着 → 照片出现”，
+       和 works.html 第一件作品上屏时是同一种节奏。
+       ============================================================ */
+    (function boot() {
+      var img = document.getElementById('backdrop-img');
+      var done = false;
+
+      function reveal() {
+        if (done) return;
+        done = true;
+        document.body.classList.add('is-ready');
+      }
+
+      if (!img) { reveal(); return; }
+
+      function finish() {
+        /* decode() 保证“画到屏幕上时不会闪半张图”；不支持就退回 load 本身 */
+        if (img.decode) img.decode().then(reveal, reveal);
+        else reveal();
+      }
+
+      if (img.complete && img.naturalWidth) {
+        finish();
+      } else {
+        img.addEventListener('load', finish);
+        img.addEventListener('error', function () {
+          console.warn('[work-01] 背景照片载入失败：asset/picture/image-1787499562685.png');
+          reveal();
+        }, { once: true });
+      }
+
+      /* 兜底：图片再慢也不能让页面一直黑着 */
+      setTimeout(reveal, 3200);
+    })();
+
+  })();
+  </script>
+
+</body>
+
+</html>

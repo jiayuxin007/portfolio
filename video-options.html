@@ -5,7 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>星空视频素材候选 · Jia Yuxin</title>
 
-  <style>
+  <!-- 胶囊按钮组件：这一页只借用它的几何 / 渐变细描边 / 悬停亮度，
+     配色在本页的 .btn 里用组件变量覆盖成中性灰，不引入像素字体。 -->
+<link rel="stylesheet" href="asset/ui/capsule.css">
+
+<style>
     :root {
       --bg: #050505;
       --fg: #e9e6e1;
@@ -278,24 +282,39 @@
       margin-top: 22px;
     }
 
+    /* 胶囊按钮：外形 / 1px 渐变细描边 / 悬停亮度过渡全部由
+       asset/ui/capsule.css 的 .cap 提供；这里只把组件的变量换成本页的中性配色。
+       想调这一页的按钮，改下面这些变量即可，不用碰组件本身。 */
     .btn {
-      display: inline-block;
-      padding: 7px 15px;
-      font-size: 12.5px;
-      letter-spacing: 0.04em;
-      color: var(--fg);
-      text-decoration: none;
-      border: 1px solid var(--line);
-      border-radius: 999px;
-      transition: background 0.25s ease, border-color 0.25s ease;
+      --cap-bg:         rgba(255, 255, 255, 0.045);
+      --cap-bg-hover:   rgba(255, 255, 255, 0.10);
+      --cap-bg-active:  rgba(255, 255, 255, 0.14);
+      --cap-fg:         var(--fg);
+      --cap-fg-hover:   #ffffff;
+      --cap-ring-a:     rgba(255, 255, 255, 0.30);
+      --cap-ring-b:     rgba(255, 255, 255, 0.14);
+      --cap-ring-c:     rgba(255, 255, 255, 0.36);
+      --cap-ring-hover: linear-gradient(115deg, #ffffff 0%, rgba(255, 255, 255, 0.55) 48%, #ffffff 100%);
+      --cap-glow:       none;
+      --cap-glow-hover: 0 0 18px rgba(255, 255, 255, 0.10);
+      --cap-font:       "Helvetica Neue", "Inter", system-ui, -apple-system,
+                        "PingFang SC", "Microsoft YaHei", sans-serif;
+      --cap-fs:         12.5px;
+      --cap-ls:         0.04em;
+      --cap-min-h:      32px;
+      --cap-pad-x:      15px;
+      --cap-pad-y:      0px;
+      --cap-dur:        0.25s;
+      --cap-blur:       none;
     }
 
-    .btn:hover {
-      background: rgba(255, 255, 255, 0.09);
-      border-color: rgba(255, 255, 255, 0.26);
+    /* 次要按钮（原来的 .btn.ghost）：字更浅、描边更弱 */
+    .btn.ghost {
+      --cap-fg:     var(--dim-2);
+      --cap-ring-a: rgba(255, 255, 255, 0.18);
+      --cap-ring-b: rgba(255, 255, 255, 0.08);
+      --cap-ring-c: rgba(255, 255, 255, 0.22);
     }
-
-    .btn.ghost { color: var(--dim-2); }
 
     .src {
       margin-left: auto;
@@ -469,8 +488,8 @@
           <li><span>文件体积</span>720p 3.6 MB / 1080p 34.5 MB</li>
         </ul>
         <p class="actions">
-          <a class="btn" href="https://assets.mixkit.co/videos/10408/10408-1080.mp4" target="_blank" rel="noopener">1080p 下载</a>
-          <a class="btn ghost" href="https://assets.mixkit.co/videos/10408/10408-720.mp4" target="_blank" rel="noopener">720p 下载</a>
+          <a class="btn cap" href="https://assets.mixkit.co/videos/10408/10408-1080.mp4" target="_blank" rel="noopener">1080p 下载</a>
+          <a class="btn cap ghost" href="https://assets.mixkit.co/videos/10408/10408-720.mp4" target="_blank" rel="noopener">720p 下载</a>
           <a class="src" href="https://mixkit.co/free-stock-video/nebula-in-dark-space-10408/" target="_blank" rel="noopener">官方页面 ↗</a>
         </p>
       </div>
@@ -495,7 +514,7 @@
           <li><span>文件体积</span>只有一个档：1080p 35.7 MB</li>
         </ul>
         <p class="actions">
-          <a class="btn" href="https://assets.mixkit.co/ykoq7royeqd38495166ldaciowon" target="_blank" rel="noopener">1920×1080 下载</a>
+          <a class="btn cap" href="https://assets.mixkit.co/ykoq7royeqd38495166ldaciowon" target="_blank" rel="noopener">1920×1080 下载</a>
           <a class="src" href="https://mixkit.co/free-stock-video/dark-starry-night-100823/" target="_blank" rel="noopener">官方页面 ↗</a>
         </p>
       </div>
@@ -520,8 +539,8 @@
           <li><span>文件体积</span>720p 10.0 MB / 1080p 82.7 MB</li>
         </ul>
         <p class="actions">
-          <a class="btn" href="https://assets.mixkit.co/videos/1610/1610-1080.mp4" target="_blank" rel="noopener">1080p 下载</a>
-          <a class="btn ghost" href="https://assets.mixkit.co/videos/1610/1610-720.mp4" target="_blank" rel="noopener">720p 下载</a>
+          <a class="btn cap" href="https://assets.mixkit.co/videos/1610/1610-1080.mp4" target="_blank" rel="noopener">1080p 下载</a>
+          <a class="btn cap ghost" href="https://assets.mixkit.co/videos/1610/1610-720.mp4" target="_blank" rel="noopener">720p 下载</a>
           <a class="src" href="https://mixkit.co/free-stock-video/stars-in-space-background-1610/" target="_blank" rel="noopener">官方页面 ↗</a>
         </p>
       </div>
@@ -546,7 +565,7 @@
           <li><span>文件体积</span>仅 720p · 5.5 MB</li>
         </ul>
         <p class="actions">
-          <a class="btn ghost" href="https://assets.mixkit.co/videos/14151/14151-720.mp4" target="_blank" rel="noopener">720p 下载</a>
+          <a class="btn cap ghost" href="https://assets.mixkit.co/videos/14151/14151-720.mp4" target="_blank" rel="noopener">720p 下载</a>
           <a class="src" href="https://mixkit.co/free-stock-video/traveling-between-the-stars-and-nebulae-14151/" target="_blank" rel="noopener">官方页面 ↗</a>
         </p>
       </div>
@@ -571,7 +590,7 @@
           <li><span>文件体积</span>仅 720p · 4.7 MB</li>
         </ul>
         <p class="actions">
-          <a class="btn ghost" href="https://assets.mixkit.co/videos/14145/14145-720.mp4" target="_blank" rel="noopener">720p 下载</a>
+          <a class="btn cap ghost" href="https://assets.mixkit.co/videos/14145/14145-720.mp4" target="_blank" rel="noopener">720p 下载</a>
           <a class="src" href="https://mixkit.co/free-stock-video/traversing-the-nebula-galaxy-14145/" target="_blank" rel="noopener">官方页面 ↗</a>
         </p>
       </div>
@@ -596,7 +615,7 @@
           <li><span>文件体积</span>仅 720p · 4.7 MB</li>
         </ul>
         <p class="actions">
-          <a class="btn ghost" href="https://assets.mixkit.co/videos/14185/14185-720.mp4" target="_blank" rel="noopener">720p 下载</a>
+          <a class="btn cap ghost" href="https://assets.mixkit.co/videos/14185/14185-720.mp4" target="_blank" rel="noopener">720p 下载</a>
           <a class="src" href="https://mixkit.co/free-stock-video/impressive-space-nebula-14185/" target="_blank" rel="noopener">官方页面 ↗</a>
         </p>
       </div>
@@ -621,8 +640,8 @@
           <li><span>文件体积</span>720p 5.2 MB / 1080p 60.0 MB</li>
         </ul>
         <p class="actions">
-          <a class="btn" href="https://assets.mixkit.co/videos/4148/4148-1080.mp4" target="_blank" rel="noopener">1080p 下载</a>
-          <a class="btn ghost" href="https://assets.mixkit.co/videos/4148/4148-720.mp4" target="_blank" rel="noopener">720p 下载</a>
+          <a class="btn cap" href="https://assets.mixkit.co/videos/4148/4148-1080.mp4" target="_blank" rel="noopener">1080p 下载</a>
+          <a class="btn cap ghost" href="https://assets.mixkit.co/videos/4148/4148-720.mp4" target="_blank" rel="noopener">720p 下载</a>
           <a class="src" href="https://mixkit.co/free-stock-video/milky-way-seen-at-night-4148/" target="_blank" rel="noopener">官方页面 ↗</a>
         </p>
       </div>
@@ -647,7 +666,7 @@
           <li><span>文件体积</span>仅 720p · 4.5 MB</li>
         </ul>
         <p class="actions">
-          <a class="btn ghost" href="https://assets.mixkit.co/videos/46119/46119-720.mp4" target="_blank" rel="noopener">720p 下载</a>
+          <a class="btn cap ghost" href="https://assets.mixkit.co/videos/46119/46119-720.mp4" target="_blank" rel="noopener">720p 下载</a>
           <a class="src" href="https://mixkit.co/free-stock-video/starry-night-in-the-desert-46119/" target="_blank" rel="noopener">官方页面 ↗</a>
         </p>
       </div>
@@ -672,7 +691,7 @@
           <li><span>文件体积</span>仅 720p · 5.2 MB</li>
         </ul>
         <p class="actions">
-          <a class="btn ghost" href="https://assets.mixkit.co/videos/19218/19218-720.mp4" target="_blank" rel="noopener">720p 下载</a>
+          <a class="btn cap ghost" href="https://assets.mixkit.co/videos/19218/19218-720.mp4" target="_blank" rel="noopener">720p 下载</a>
           <a class="src" href="https://mixkit.co/free-stock-video/discovering-the-galaxy-19218/" target="_blank" rel="noopener">官方页面 ↗</a>
         </p>
       </div>
@@ -697,8 +716,8 @@
           <li><span>文件体积</span>720p 3.5 MB / 1080p 42.9 MB</li>
         </ul>
         <p class="actions">
-          <a class="btn" href="https://assets.mixkit.co/videos/39770/39770-1080.mp4" target="_blank" rel="noopener">1080p 下载</a>
-          <a class="btn ghost" href="https://assets.mixkit.co/videos/39770/39770-720.mp4" target="_blank" rel="noopener">720p 下载</a>
+          <a class="btn cap" href="https://assets.mixkit.co/videos/39770/39770-1080.mp4" target="_blank" rel="noopener">1080p 下载</a>
+          <a class="btn cap ghost" href="https://assets.mixkit.co/videos/39770/39770-720.mp4" target="_blank" rel="noopener">720p 下载</a>
           <a class="src" href="https://mixkit.co/free-stock-video/view-of-the-night-sky-filled-with-stars-39770/" target="_blank" rel="noopener">官方页面 ↗</a>
         </p>
       </div>
@@ -723,8 +742,8 @@
           <li><span>文件体积</span>720p 3.6 MB / 1080p 32.9 MB</li>
         </ul>
         <p class="actions">
-          <a class="btn" href="https://assets.mixkit.co/videos/10405/10405-1080.mp4" target="_blank" rel="noopener">1080p 下载</a>
-          <a class="btn ghost" href="https://assets.mixkit.co/videos/10405/10405-720.mp4" target="_blank" rel="noopener">720p 下载</a>
+          <a class="btn cap" href="https://assets.mixkit.co/videos/10405/10405-1080.mp4" target="_blank" rel="noopener">1080p 下载</a>
+          <a class="btn cap ghost" href="https://assets.mixkit.co/videos/10405/10405-720.mp4" target="_blank" rel="noopener">720p 下载</a>
           <a class="src" href="https://mixkit.co/free-stock-video/abstract-yellow-nebula-shapes-in-space-10405/" target="_blank" rel="noopener">官方页面 ↗</a>
         </p>
       </div>
@@ -749,8 +768,8 @@
           <li><span>文件体积</span>720p 3.3 MB / 1080p 32.1 MB</li>
         </ul>
         <p class="actions">
-          <a class="btn" href="https://assets.mixkit.co/videos/10418/10418-1080.mp4" target="_blank" rel="noopener">1080p 下载</a>
-          <a class="btn ghost" href="https://assets.mixkit.co/videos/10418/10418-720.mp4" target="_blank" rel="noopener">720p 下载</a>
+          <a class="btn cap" href="https://assets.mixkit.co/videos/10418/10418-1080.mp4" target="_blank" rel="noopener">1080p 下载</a>
+          <a class="btn cap ghost" href="https://assets.mixkit.co/videos/10418/10418-720.mp4" target="_blank" rel="noopener">720p 下载</a>
           <a class="src" href="https://mixkit.co/free-stock-video/shapes-in-space-of-a-supernova-10418/" target="_blank" rel="noopener">官方页面 ↗</a>
         </p>
       </div>
@@ -775,8 +794,8 @@
           <li><span>文件体积</span>720p 2.9 MB / 1080p 33.2 MB</li>
         </ul>
         <p class="actions">
-          <a class="btn" href="https://assets.mixkit.co/videos/30076/30076-1080.mp4" target="_blank" rel="noopener">1080p 下载</a>
-          <a class="btn ghost" href="https://assets.mixkit.co/videos/30076/30076-720.mp4" target="_blank" rel="noopener">720p 下载</a>
+          <a class="btn cap" href="https://assets.mixkit.co/videos/30076/30076-1080.mp4" target="_blank" rel="noopener">1080p 下载</a>
+          <a class="btn cap ghost" href="https://assets.mixkit.co/videos/30076/30076-720.mp4" target="_blank" rel="noopener">720p 下载</a>
           <a class="src" href="https://mixkit.co/free-stock-video/abstract-video-of-space-covered-by-a-nebula-and-stars-30076/" target="_blank" rel="noopener">官方页面 ↗</a>
         </p>
       </div>
@@ -801,7 +820,7 @@
           <li><span>文件体积</span>仅 720p · 5.4 MB</li>
         </ul>
         <p class="actions">
-          <a class="btn ghost" href="https://assets.mixkit.co/videos/31596/31596-720.mp4" target="_blank" rel="noopener">720p 下载</a>
+          <a class="btn cap ghost" href="https://assets.mixkit.co/videos/31596/31596-720.mp4" target="_blank" rel="noopener">720p 下载</a>
           <a class="src" href="https://mixkit.co/free-stock-video/spectacular-fluorescent-colored-nebulae-in-universe-31596/" target="_blank" rel="noopener">官方页面 ↗</a>
         </p>
       </div>
@@ -826,7 +845,7 @@
           <li><span>文件体积</span>仅 720p · 6.4 MB</li>
         </ul>
         <p class="actions">
-          <a class="btn ghost" href="https://assets.mixkit.co/videos/14428/14428-720.mp4" target="_blank" rel="noopener">720p 下载</a>
+          <a class="btn cap ghost" href="https://assets.mixkit.co/videos/14428/14428-720.mp4" target="_blank" rel="noopener">720p 下载</a>
           <a class="src" href="https://mixkit.co/free-stock-video/time-lapse-of-the-stars-in-the-sky-14428/" target="_blank" rel="noopener">官方页面 ↗</a>
         </p>
       </div>
@@ -916,7 +935,7 @@
             <li><span>文件体积</span>仅 720p · 14.9 MB</li>
           </ul>
           <p class="actions">
-            <a class="btn ghost" href="https://assets.mixkit.co/videos/48025/48025-720.mp4" target="_blank" rel="noopener">720p 下载</a>
+            <a class="btn cap ghost" href="https://assets.mixkit.co/videos/48025/48025-720.mp4" target="_blank" rel="noopener">720p 下载</a>
             <a class="src" href="https://mixkit.co/free-stock-video/full-moon-on-a-cloudy-night-48025/" target="_blank" rel="noopener">官方页面 ↗</a>
           </p>
         </div>
@@ -941,8 +960,8 @@
             <li><span>文件体积</span>720p 12.8 MB / 1080p 157.5 MB</li>
           </ul>
           <p class="actions">
-            <a class="btn" href="https://assets.mixkit.co/videos/4433/4433-1080.mp4" target="_blank" rel="noopener">1080p 下载</a>
-            <a class="btn ghost" href="https://assets.mixkit.co/videos/4433/4433-720.mp4" target="_blank" rel="noopener">720p 下载</a>
+            <a class="btn cap" href="https://assets.mixkit.co/videos/4433/4433-1080.mp4" target="_blank" rel="noopener">1080p 下载</a>
+            <a class="btn cap ghost" href="https://assets.mixkit.co/videos/4433/4433-720.mp4" target="_blank" rel="noopener">720p 下载</a>
             <a class="src" href="https://mixkit.co/free-stock-video/full-moon-with-a-soft-haze-4433/" target="_blank" rel="noopener">官方页面 ↗</a>
           </p>
         </div>
@@ -967,7 +986,7 @@
             <li><span>文件体积</span>仅 720p · 6.1 MB</li>
           </ul>
           <p class="actions">
-            <a class="btn ghost" href="https://assets.mixkit.co/videos/29351/29351-720.mp4" target="_blank" rel="noopener">720p 下载</a>
+            <a class="btn cap ghost" href="https://assets.mixkit.co/videos/29351/29351-720.mp4" target="_blank" rel="noopener">720p 下载</a>
             <a class="src" href="https://mixkit.co/free-stock-video/video-of-the-earth-slowly-spinning-on-its-axis-29351/" target="_blank" rel="noopener">官方页面 ↗</a>
           </p>
         </div>
@@ -992,7 +1011,7 @@
             <li><span>文件体积</span>仅 720p · 3.2 MB</li>
           </ul>
           <p class="actions">
-            <a class="btn ghost" href="https://assets.mixkit.co/videos/18140/18140-720.mp4" target="_blank" rel="noopener">720p 下载</a>
+            <a class="btn cap ghost" href="https://assets.mixkit.co/videos/18140/18140-720.mp4" target="_blank" rel="noopener">720p 下载</a>
             <a class="src" href="https://mixkit.co/free-stock-video/layer-of-luminous-particles-in-space-18140/" target="_blank" rel="noopener">官方页面 ↗</a>
           </p>
         </div>
@@ -1017,8 +1036,8 @@
             <li><span>文件体积</span>720p 7.0 MB / 1080p 81.0 MB / 4K 99.4 MB</li>
           </ul>
           <p class="actions">
-            <a class="btn" href="https://assets.mixkit.co/videos/1964/1964-1080.mp4" target="_blank" rel="noopener">1080p 下载</a>
-            <a class="btn ghost" href="https://assets.mixkit.co/videos/1964/1964-720.mp4" target="_blank" rel="noopener">720p 下载</a>
+            <a class="btn cap" href="https://assets.mixkit.co/videos/1964/1964-1080.mp4" target="_blank" rel="noopener">1080p 下载</a>
+            <a class="btn cap ghost" href="https://assets.mixkit.co/videos/1964/1964-720.mp4" target="_blank" rel="noopener">720p 下载</a>
             <a class="src" href="https://mixkit.co/free-stock-video/smoke-in-motion-1964/" target="_blank" rel="noopener">官方页面 ↗</a>
           </p>
         </div>
@@ -1043,7 +1062,7 @@
             <li><span>文件体积</span>仅 720p · 5.8 MB</li>
           </ul>
           <p class="actions">
-            <a class="btn ghost" href="https://assets.mixkit.co/videos/45298/45298-720.mp4" target="_blank" rel="noopener">720p 下载</a>
+            <a class="btn cap ghost" href="https://assets.mixkit.co/videos/45298/45298-720.mp4" target="_blank" rel="noopener">720p 下载</a>
             <a class="src" href="https://mixkit.co/free-stock-video/grey-smoke-on-a-black-background-45298/" target="_blank" rel="noopener">官方页面 ↗</a>
           </p>
         </div>
@@ -1068,7 +1087,7 @@
             <li><span>文件体积</span>仅 720p · 6.7 MB</li>
           </ul>
           <p class="actions">
-            <a class="btn ghost" href="https://assets.mixkit.co/videos/47299/47299-720.mp4" target="_blank" rel="noopener">720p 下载</a>
+            <a class="btn cap ghost" href="https://assets.mixkit.co/videos/47299/47299-720.mp4" target="_blank" rel="noopener">720p 下载</a>
             <a class="src" href="https://mixkit.co/free-stock-video/dark-clouds-illuminated-by-the-light-of-a-full-moon-47299/" target="_blank" rel="noopener">官方页面 ↗</a>
           </p>
         </div>
@@ -1093,7 +1112,7 @@
             <li><span>文件体积</span>仅 720p · 1.8 MB</li>
           </ul>
           <p class="actions">
-            <a class="btn ghost" href="https://assets.mixkit.co/videos/27023/27023-720.mp4" target="_blank" rel="noopener">720p 下载</a>
+            <a class="btn cap ghost" href="https://assets.mixkit.co/videos/27023/27023-720.mp4" target="_blank" rel="noopener">720p 下载</a>
             <a class="src" href="https://mixkit.co/free-stock-video/beautiful-bluish-landscape-of-a-lake-and-starry-sky-27023/" target="_blank" rel="noopener">官方页面 ↗</a>
           </p>
         </div>

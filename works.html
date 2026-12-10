@@ -3,41 +3,58 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Art Works · 能量脊柱</title>
+<title>Art Works · 棱镜外壳</title>
 
 <!-- 和首页同一套像素字体 / 同一个图标：从首页点进来时 HUD 语言不能断 -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<!-- 作品标题用衬线体：画廊的标题不该也长成一块点阵屏 -->
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&display=swap" rel="stylesheet">
 
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%2212%22 fill=%22none%22 stroke=%22%2300ffff%22 stroke-width=%221.5%22/%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%223%22 fill=%22%2300ffff%22/%3E%3C/svg%3E">
+<!-- 胶囊按钮 / 胶囊导航框：与首页共用同一个组件（自包含、前缀隔离） -->
+<link rel="stylesheet" href="asset/ui/capsule.css">
+
+<!-- 组合皮肤（COMBO）：和首页同一版长相（冷暖玻璃 + 扫描线 + 激光 + 全息 + 撞色描边）。
+     <body class="skin-combo"> 上全局生效；只给某几颗用就写 class="cap v51"。 -->
+<link rel="stylesheet" href="asset/ui/capsule-combo.css">
+
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%2212%22 fill=%22none%22 stroke=%22%23ff4fd8%22 stroke-width=%221.5%22/%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%223%22 fill=%22%23ff4fd8%22/%3E%3C/svg%3E">
 
 <style>
   /* ============================================================
      基础排版
      ------------------------------------------------------------
-     这一页只有画面 + 三个 HUD 元素（返回、作品编号、语言开关），
-     其余全部留黑：脊柱本身就是唯一的主体。
+     画面是唯一的主体：模型 / 图片安静地摆在那里，
+     HUD 只有五样东西（返回、编号、进度标尺、标题、语言开关），
+     全部贴在画面四角，中间永远留空。
      ============================================================ */
   :root {
-    --cyan: #00ffff;
-    --violet: #b06bff;
+    --ink: #03040a;                 /* 底色：比纯黑高半档，暗角才有层次 */
+    --accent: #ff4fd8;              /* 当前作品的强调色（JS 按作品改） */
+    --accent-soft: rgba(255, 79, 216, 0.30);
+    --text: rgba(226, 238, 255, 0.92);
+    --text-dim: rgba(170, 190, 220, 0.46);
+    --mono: 'Press Start 2P', 'Zpix', 'Courier New', monospace;
+    --serif: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
   }
 
   * { box-sizing: border-box; }
 
   html, body { height: 100%; }
 
-  html { background: #02030a; }
+  html { background: var(--ink); }
 
   body {
     margin: 0;
     overflow: hidden;
-    background: #02030a;
-    cursor: crosshair;
-    /* 手机上整页拖拽会触发下拉刷新 / 回弹，和"鼠标即骨力"的交互打架 */
+    background: var(--ink);
+    color: var(--text);
+    cursor: default;
+    /* 手机上整页拖拽会触发下拉刷新 / 回弹，和"滚轮 = 横向翻页"打架 */
     overscroll-behavior: none;
     touch-action: none;
+    -webkit-tap-highlight-color: transparent;
   }
 
   #stage {
@@ -46,306 +63,352 @@
     display: block;
     width: 100%;
     height: 100%;
+    z-index: 1;
   }
 
-  /* 暗角：把四周压下去，让中间的脊柱"烧"在黑里 */
+  /* 暗角：把四周压下去，模型像悬在黑里的一件展品 */
   .vignette {
     position: fixed;
     inset: 0;
     z-index: 2;
     pointer-events: none;
     background:
-      radial-gradient(120% 92% at 50% 50%,
-        rgba(0, 0, 0, 0) 32%,
-        rgba(4, 7, 20, 0.44) 72%,
-        rgba(7, 11, 30, 0.88) 100%);
+      radial-gradient(118% 90% at 50% 48%,
+        rgba(0, 0, 0, 0) 30%,
+        rgba(4, 5, 14, 0.42) 70%,
+        rgba(2, 3, 9, 0.90) 100%);
   }
 
+  /* 扫描线：极淡的一层 CRT 网格，只为破掉"干净的 3D 渲染"塑料感 */
+  .grain {
+    position: fixed;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+    opacity: 0.5;
+    background: repeating-linear-gradient(
+      0deg,
+      rgba(255, 255, 255, 0.030) 0 1px,
+      rgba(0, 0, 0, 0) 1px 3px
+    );
+    mix-blend-mode: overlay;
+  }
   /* ============================================================
-     HUD（和首页 .hud-nav / .nav-btn 完全同源，只换了定位变量）
+     页面转场黑场（只给 HOME 返回首页用）
+     ------------------------------------------------------------
+     · #page-fade 只给 HOME 用：压黑 0.42s，同时写 piano:enter 标记，
+       让首页的钢琴以"消散态"重新聚合（和首页离场那一段接得上）。
+     ============================================================ */
+  #page-fade {
+    position: fixed;
+    inset: 0;
+    z-index: 120;             /* 高于载入层(60) */
+    background: #000;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.42s ease-in;
+  }
+
+  #page-fade.is-on { opacity: 1; }
+
+  /* ============================================================
+     HUD 按钮（胶囊组件）
+     ------------------------------------------------------------
+     按钮本体全部来自 asset/ui/capsule.css（.cap / .cap-group），
+     这一页只负责定位：
+       · .hud 关掉指针事件，让拖动 / 滚轮穿透到画面；.cap 自己再打开
+       · 强调色跟着当前作品走（--accent 由 JS 写在 :root 上）
      ============================================================ */
   .hud {
     position: absolute;
     top: clamp(18px, 4.2vh, 46px);
     z-index: 6;
-    /* 只有按钮自己吃指针事件：包裹层不能挡住整页的 pointermove */
     pointer-events: none;
   }
 
   .hud--left  { left:  clamp(18px, 4.6vw, 64px); }
-  .hud--right { right: clamp(18px, 4.6vw, 64px); }
 
-  .nav-btn {
-    position: relative;
-    display: inline-block;
-    pointer-events: auto;
+  .hud > .cap { pointer-events: auto; }
 
-    margin: 0;
-    padding: 13px 17px 12px;
-    appearance: none;
-    -webkit-appearance: none;
-
-    font-family: 'Press Start 2P', 'Zpix', 'Courier New', monospace;
-    font-size: 11px;
-    line-height: 1;
-    letter-spacing: 0.16em;
-    color: #eafcff;
-    white-space: nowrap;
-    text-decoration: none;
-
-    background-color: rgba(3, 16, 26, 0.28);
-    border: 1px solid rgba(0, 255, 255, 0.42);
-    border-radius: 0;
-    box-shadow:
-      0 0 0 1px rgba(0, 255, 255, 0.05),
-      0 0 14px rgba(0, 255, 255, 0.10),
-      inset 0 0 12px rgba(0, 255, 255, 0.05);
-    -webkit-backdrop-filter: blur(7px) saturate(150%);
-    backdrop-filter: blur(7px) saturate(150%);
-
-    /* 像素字：关掉一切平滑，让每个点阵方块都是硬的 */
-    image-rendering: pixelated;
-    -webkit-font-smoothing: none;
-    font-smooth: never;
-    text-rendering: geometricPrecision;
-
-    cursor: pointer;
-    user-select: none;
-    -webkit-user-select: none;
-    -webkit-tap-highlight-color: transparent;
-    transition:
-      color 0.22s ease,
-      background-color 0.22s ease,
-      border-color 0.22s ease,
-      box-shadow 0.22s ease,
-      transform 0.22s ease;
+  /* ============================================================
+     返回键：只有一枚几何折返符号，不写字
+     ------------------------------------------------------------
+     符号画在 18×16 的方框里，2px 等粗、全部直角 / 45°、方头方角 ——
+     和画面里其它标记（标尺刻度、扫描线、1px 渐变描边）同一套几何语言。
+     笔画颜色取 currentColor：悬停 / 键盘聚焦时跟着胶囊的文字色自动提亮，
+     这里不用再写一套状态。
+     ============================================================ */
+  .cap--home {
+    --cap-pad-x: 13px;          /* 没有文字撑宽，内边距收窄，胶囊接近方形 */
   }
 
-
-  /* 取景框：左上 / 右下两个直角，比一圈描边更像 HUD */
-  .nav-btn::before,
-  .nav-btn::after {
-    content: '';
-    position: absolute;
-    width: 8px;
-    height: 8px;
-    border: 1px solid rgba(0, 255, 255, 0.80);
-    transition: width 0.22s ease, height 0.22s ease, border-color 0.22s ease;
+  /* 组件里的负边距是给字距（letter-spacing）留的补偿，图标不需要 */
+  .cap--home .cap__label {
+    margin-right: 0;
+    display: flex;
+    line-height: 0;             /* 去掉行盒的基线空隙，图标才是真的居中 */
   }
 
-  .nav-btn::before { top: -1px; left: -1px; border-right: 0; border-bottom: 0; }
-  .nav-btn::after  { right: -1px; bottom: -1px; border-left: 0; border-top: 0; }
-
-  .nav-btn:hover,
-  .nav-btn:focus-visible {
-    outline: none;
-    color: #ffffff;
-    background-color: rgba(0, 46, 62, 0.44);
-    border-color: rgba(0, 255, 255, 0.95);
-    box-shadow:
-      0 0 0 1px rgba(0, 255, 255, 0.16),
-      0 0 26px rgba(0, 255, 255, 0.30),
-      inset 0 0 20px rgba(0, 255, 255, 0.12);
-    text-shadow:
-      0 0 9px rgba(0, 255, 255, 0.72),
-      1px 1px 0 rgba(0, 26, 36, 0.70);
-    transform: translateY(-1px);
+  .glyph-back {
+    display: block;
+    width: 18px;
+    height: 16px;
+    transition: transform var(--cap-dur) var(--cap-ease);
   }
 
-  .nav-btn:hover::before,
-  .nav-btn:hover::after,
-  .nav-btn:focus-visible::before,
-  .nav-btn:focus-visible::after {
-    width: 12px;
-    height: 12px;
-    border-color: #ffffff;
-  }
-
-  /* 右上角作品编号：不可点，所以描边压到很弱 + 虚线，视觉上明确"这是标签不是按钮" */
-  .tag {
-    display: inline-block;
-    padding: 13px 15px 12px;
-    font-family: 'Press Start 2P', 'Zpix', 'Courier New', monospace;
-    font-size: 10px;
-    line-height: 1;
-    letter-spacing: 0.16em;
-    color: rgba(150, 232, 255, 0.58);
-    white-space: nowrap;
-    background-color: rgba(3, 16, 26, 0.18);
-    border: 1px dashed rgba(0, 255, 255, 0.22);
-    image-rendering: pixelated;
-    -webkit-font-smoothing: none;
-    font-smooth: never;
-    user-select: none;
-    -webkit-user-select: none;
-  }
-
-  /* 标签末尾的方块光标：让它看起来是"正在读取的仪器读数" */
-  .tag i {
-    display: inline-block;
-    width: 6px;
-    height: 6px;
-    margin-left: 8px;
-    background: rgba(0, 255, 255, 0.85);
-    box-shadow: 0 0 10px rgba(0, 255, 255, 0.75);
-    animation: blink 1.15s steps(1) infinite;
-  }
-
-  @keyframes blink {
-    0%, 55%   { opacity: 1; }
-    56%, 100% { opacity: 0; }
-  }
-
-  /* 左下角操作提示：一直很淡，不抢画面 */
-  .hint {
-    position: absolute;
-    left: clamp(18px, 4.6vw, 64px);
-    bottom: clamp(18px, 4.2vh, 46px);
-    z-index: 6;
-    margin: 0;
-    pointer-events: none;
-
-    font-family: 'Press Start 2P', 'Zpix', 'Courier New', monospace;
-    font-size: 9px;
-    line-height: 1.9;
-    letter-spacing: 0.14em;
-    color: rgba(150, 232, 255, 0.42);
-    image-rendering: pixelated;
-    -webkit-font-smoothing: none;
-    font-smooth: never;
-    user-select: none;
-    -webkit-user-select: none;
+  /* 悬停时整体向左"折"一下：手指还没点下去，方向已经指过去了 */
+  @media (hover: hover) and (pointer: fine) {
+    .cap--home:hover .glyph-back { transform: translateX(-2px); }
   }
 
   /* ============================================================
-     语言切换（右下角分段开关，样式与首页一致）
+     作品标题（悬停浮现 / 移动端常驻）
+     ------------------------------------------------------------
+     位置固定在模型正下方：桌面端默认 .38 透明度（读者知道自己在看什么），
+     悬停升到 1；翻页时由 JS 换上下一件作品的文案（.is-swap 做一次淡切）。
      ============================================================ */
+  #caption {
+    position: absolute;
+    left: 50%;
+    bottom: clamp(88px, 16vh, 164px);
+    z-index: 6;
+    width: min(88vw, 720px);
+    transform: translateX(-50%);
+    text-align: center;
+    pointer-events: none;
+    opacity: 0.38;
+    transition: opacity 0.45s ease, transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  body.has-hover #caption { opacity: 1; }
+
+  #caption.is-swap {
+    opacity: 0;
+    transform: translateX(-50%) translateY(6px);
+    transition-duration: 0.22s;
+  }
+
+  /* 标题只有一行，语言由右下角 IT / EN 决定（JS 只写一个节点的文本）。
+     像素字（Press Start 2P）是等宽的：字号 ≈ 字宽，所以尺寸靠 vw 卡，
+     40 个字符在 1440 宽下 = 40 × 16 = 640px，正好落在 720px 的容器里。 */
+  #caption .cap-title {
+    margin: 0;
+    font-family: var(--mono);
+    font-size: clamp(10px, 1.15vw, 16px);
+    line-height: 1.9;
+    letter-spacing: 0.02em;
+    color: var(--text);
+    text-shadow: 0 0 26px rgba(0, 0, 0, 0.9);
+  }
+
+  #caption .cap-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    margin-top: 16px;
+    padding: 8px 13px 7px;
+    font-family: var(--mono);
+    font-size: 8px;
+    letter-spacing: 0.2em;
+    color: var(--text);
+    border: 1px solid var(--accent-soft);
+    background: rgba(8, 8, 18, 0.42);
+    opacity: 0;
+    transform: translateY(4px);
+    transition: opacity 0.35s ease, transform 0.35s ease, border-color 0.35s ease;
+  }
+
+  /* 鼠标端：入口标签不再挂在标题下面，而是贴着光标浮到作品上（#hover-cta）。
+     触摸端没有悬停，所以标题下面那枚仍然常驻（见响应式那一段）。 */
+
+  #caption .cap-cta i {
+    width: 5px;
+    height: 5px;
+    background: var(--accent);
+    box-shadow: 0 0 8px var(--accent);
+  }
+
+  /* 悬停入口：鼠标指到模型 / 照片 / 点云上时，贴着光标浮出来。
+     位置由 JS 每帧写一次 transform（只在指针动 / 悬停起点写），
+     元素本身 pointer-events: none —— 它只是标签，点击照旧落在画布上。 */
+  #hover-cta {
+    position: fixed;
+    left: 0;
+    top: 0;
+    z-index: 7;
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    padding: 8px 13px 7px;
+    font-family: var(--mono);
+    font-size: 8px;
+    letter-spacing: 0.2em;
+    color: var(--text);
+    border: 1px solid var(--accent);
+    background: rgba(8, 8, 18, 0.78);
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.24s ease;
+    will-change: transform, opacity;
+  }
+
+  #hover-cta.is-on { opacity: 1; }
+
+  #hover-cta i {
+    width: 5px;
+    height: 5px;
+    background: var(--accent);
+    box-shadow: 0 0 8px var(--accent);
+  }
+
+  /* ============================================================
+     底部横向进度标尺（01 — 02 — 03）
+     ------------------------------------------------------------
+     这是"纵向滚轮 → 横向翻页"唯一的视觉映射：
+       · 游标位置 = index + 蓄力进度（滚轮往下 = 往右推）
+       · 当前作品那一段实心，其余虚线
+     游标不是 CSS transition 做的，而是每帧写 transform —— 蓄力时它要跟手。
+     ============================================================ */
+  #ruler {
+    position: absolute;
+    left: 50%;
+    bottom: clamp(30px, 5.2vh, 54px);
+    z-index: 6;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: clamp(10px, 1.5vw, 20px);
+    padding: 10px 16px;
+    pointer-events: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  #ruler .tick {
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 0.14em;
+    color: var(--text-dim);
+    transition: color 0.4s ease, text-shadow 0.4s ease;
+  }
+
+  #ruler .tick.is-active {
+    color: var(--accent);
+    text-shadow: 0 0 12px var(--accent-soft);
+  }
+
+  #ruler .dash {
+    width: clamp(26px, 5vw, 64px);
+    height: 1px;
+    background: repeating-linear-gradient(
+      90deg,
+      rgba(190, 210, 240, 0.30) 0 3px,
+      rgba(0, 0, 0, 0) 3px 7px
+    );
+  }
+
+  /* 游标：一根 1px 竖线，贯穿标尺高度 */
+  #ruler-cursor {
+    position: absolute;
+    top: 3px;
+    bottom: 3px;
+    left: 0;
+    width: 1px;
+    background: linear-gradient(180deg,
+      rgba(255, 255, 255, 0) 0%,
+      var(--accent) 22%,
+      var(--accent) 78%,
+      rgba(255, 255, 255, 0) 100%);
+    box-shadow: 0 0 12px var(--accent-soft);
+    transform: translateX(0);
+    transition: opacity 0.2s ease;
+    will-change: transform;
+  }
+
+  /* 滚轮微标：一个 1px 线框的鼠标 + 上下跳的滚轮点 */
+  #scroll-hint {
+    position: absolute;
+    left: 50%;
+    bottom: clamp(6px, 1.6vh, 18px);
+    z-index: 6;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 7px;
+    pointer-events: none;
+    opacity: 0.55;
+    transition: opacity 0.8s ease;
+  }
+
+  #scroll-hint.is-off { opacity: 0; }
+
+  #scroll-hint .mouse {
+    position: relative;
+    width: 13px;
+    height: 21px;
+    border: 1px solid rgba(190, 210, 240, 0.5);
+    border-radius: 7px;
+  }
+
+  #scroll-hint .mouse i {
+    position: absolute;
+    left: 50%;
+    top: 4px;
+    width: 1px;
+    height: 5px;
+    margin-left: -0.5px;
+    background: var(--accent);
+    box-shadow: 0 0 8px var(--accent);
+    animation: wheel 1.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  }
+
+  @keyframes wheel {
+    0%        { transform: translateY(0);    opacity: 0; }
+    22%       { transform: translateY(0);    opacity: 1; }
+    70%       { transform: translateY(7px);  opacity: 0.9; }
+    100%      { transform: translateY(9px);  opacity: 0; }
+  }
+
+  #scroll-hint span {
+    font-family: var(--mono);
+    font-size: 8px;
+    letter-spacing: 0.24em;
+    color: var(--text-dim);
+  }
+
+  /* 语言切换（右下角胶囊分段开关，和首页 / work-01.html 同一套组件、同一个位置） */
   .lang-switch {
     position: absolute;
     right: clamp(18px, 4.6vw, 64px);
     bottom: clamp(18px, 4.2vh, 46px);
-    z-index: 6;
-
-    display: flex;
-    align-items: stretch;
-    gap: 4px;
-    padding: 4px;
+    z-index: 7;
     pointer-events: auto;
-
-    background-color: rgba(3, 16, 26, 0.28);
-    border: 1px solid rgba(0, 255, 255, 0.30);
-    border-radius: 0;
-    -webkit-backdrop-filter: blur(7px) saturate(150%);
-    backdrop-filter: blur(7px) saturate(150%);
-    box-shadow:
-      0 0 14px rgba(0, 255, 255, 0.08),
-      inset 0 0 12px rgba(0, 255, 255, 0.04);
   }
-
-  .lang-switch::before,
-  .lang-switch::after {
-    content: '';
-    position: absolute;
-    width: 6px;
-    height: 6px;
-    border: 1px solid rgba(0, 255, 255, 0.55);
-  }
-
-  .lang-switch::before { top: -1px; left: -1px; border-right: 0; border-bottom: 0; }
-  .lang-switch::after  { right: -1px; bottom: -1px; border-left: 0; border-top: 0; }
-
-  .lang-btn {
-    appearance: none;
-    -webkit-appearance: none;
-    margin: 0;
-    padding: 7px 8px 6px;
-    border-radius: 0;
-
-    font-family: 'Press Start 2P', 'Zpix', 'Courier New', monospace;
-    font-size: 9px;
-    line-height: 1;
-    letter-spacing: 0.14em;
-    color: rgba(150, 232, 255, 0.50);
-
-    background-color: rgba(0, 40, 56, 0.18);
-    border: 1px solid rgba(0, 255, 255, 0.14);
-    box-shadow: none;
-
-    image-rendering: pixelated;
-    -webkit-font-smoothing: none;
-    font-smooth: never;
-    text-rendering: geometricPrecision;
-
-    cursor: pointer;
-    user-select: none;
-    -webkit-user-select: none;
-    -webkit-tap-highlight-color: transparent;
-    transition:
-      color 0.2s ease,
-      background-color 0.2s ease,
-      border-color 0.2s ease,
-      box-shadow 0.2s ease;
-  }
-
-  .lang-btn:hover,
-  .lang-btn:focus-visible {
-    outline: none;
-    color: #eafcff;
-    border-color: rgba(0, 255, 255, 0.55);
-    box-shadow: 0 0 12px rgba(0, 255, 255, 0.18);
-  }
-
-  .lang-btn.is-active {
-    color: #021018;
-    background-color: rgba(0, 255, 255, 0.82);
-    border-color: rgba(0, 255, 255, 0.95);
-    box-shadow:
-      0 0 16px rgba(0, 255, 255, 0.35),
-      inset 0 0 8px rgba(255, 255, 255, 0.35);
-  }
-
-  .lang-btn.is-active:hover,
-  .lang-btn.is-active:focus-visible {
-    color: #021018;
-  }
-
   /* ============================================================
-     载入层：这一页没有外部模型，只在首帧编译完着色器后淡出
+     载入层：纯黑，什么都不画
+     ------------------------------------------------------------
+     前面首页的转场本来就把画面收进黑场，所以这里接着黑下去即可 ——
+     第一件作品一就位就撤层（见 boot 里的 reveal），屏幕上不会有进度条、
+     读数和百分比，只有"黑着 → 魔方出现"。只有加载失败时才显示 .err。
      ============================================================ */
   #loader {
     position: fixed;
     inset: 0;
-    z-index: 9;
+    z-index: 60;
     display: grid;
     place-content: center;
-    gap: 18px;
-    background: #02030a;
-    transition: opacity 1.1s ease, visibility 1.1s;
+    background: var(--ink);
+    /* 只做"最后一道帘子"：淡出要快，否则撤层本身又变成一段过渡 */
+    transition: opacity 0.36s ease, visibility 0.36s;
   }
 
   #loader.done { opacity: 0; visibility: hidden; }
 
-  #loader .bar {
-    position: relative;
-    width: 240px;
-    height: 1px;
-    background: rgba(120, 200, 255, 0.16);
-    overflow: hidden;
-  }
-
-  #loader .bar i {
-    position: absolute;
-    inset: 0;
-    transform: scaleX(0);
-    transform-origin: left center;
-    background: linear-gradient(90deg, #0a6cff, var(--cyan), var(--violet));
-    box-shadow: 0 0 12px rgba(0, 255, 255, 0.6);
-    transition: transform 0.45s ease;
-  }
-
   #loader .err {
     display: none;
-    max-width: 540px;
+    max-width: 560px;
     margin: 6px auto 0;
     padding: 0 24px;
     text-align: center;
@@ -361,46 +424,213 @@
     color: #ffd7d7;
   }
 
+  /* ============================================================
+     作品详情页占位层（点击作品落地的"下一屏"）
+     ------------------------------------------------------------
+     01 已经有独立详情页（work-01.html，见 WORKS[0].href），
+     点击作品会直接跳转；02 / 03 还没有详情页，仍然落到这一层。
+     ============================================================ */
+  #sheet {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 0;
+    padding: 24px;
+    text-align: center;
+    background:
+      radial-gradient(90% 70% at 50% 0%, rgba(255, 255, 255, 0.05), rgba(0, 0, 0, 0) 60%),
+      rgba(2, 3, 9, 0.965);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.34s ease, visibility 0.34s;
+  }
+
+  #sheet.is-open { opacity: 1; visibility: visible; }
+
+  #sheet .sheet-no {
+    font-family: var(--mono);
+    font-size: 8px;
+    letter-spacing: 0.3em;
+    color: var(--accent);
+  }
+
+  #sheet .sheet-it {
+    margin: 22px 0 0;
+    font-family: var(--serif);
+    font-style: italic;
+    font-weight: 300;
+    font-size: clamp(26px, 4.6vw, 54px);
+    line-height: 1.1;
+    max-width: 18em;
+  }
+
+  #sheet .sheet-en {
+    margin: 12px 0 0;
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+  }
+
+  #sheet .sheet-rule {
+    width: 1px;
+    height: clamp(38px, 7vh, 76px);
+    margin: clamp(22px, 4vh, 40px) 0;
+    background: linear-gradient(180deg, var(--accent), rgba(255, 255, 255, 0));
+  }
+
+  #sheet .sheet-note {
+    margin: 0 0 26px;
+    font-family: var(--mono);
+    font-size: 8px;
+    line-height: 2.1;
+    letter-spacing: 0.18em;
+    color: var(--text-dim);
+  }
+
+  /* ============================================================
+     响应式
+     ============================================================ */
   @media (max-width: 720px) {
     .hud { top: 16px; }
     .hud--left  { left: 14px; }
-    .hud--right { right: 14px; }
-    .nav-btn { font-size: 9px; padding: 11px 13px 10px; letter-spacing: 0.12em; }
-    .tag { font-size: 8px; padding: 11px 11px 10px; letter-spacing: 0.12em; }
-    .hint { left: 14px; bottom: 54px; font-size: 8px; }
-    .lang-switch { right: 14px; bottom: 16px; gap: 3px; padding: 3px; }
-    .lang-btn { font-size: 8px; padding: 6px 7px 5px; letter-spacing: 0.1em; }
-    #loader .bar { width: 180px; }
+    #caption { bottom: 118px; width: 92vw; }
+    /* 像素字等宽：8px 时最长的意大利语标题（40 字符）≈ 327px，92vw 放得下一行；
+       9px 会正好超出一个字宽，被迫折成两行。 */
+    #caption .cap-title { font-size: 8px; line-height: 2.2; }
+    /* 触摸端没有贴着光标的标签，标题下面这枚就是唯一的入口：
+       所以它不止是说明，本身也能点（见第 13 节的事件绑定）。 */
+    #caption .cap-cta {
+      opacity: 1;
+      transform: none;
+      pointer-events: auto;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    #hover-cta { display: none; }                        /* 窄屏让位给上面那枚常驻 CTA */
+    #ruler { bottom: 34px; gap: 8px; padding: 8px 10px; }
+    #ruler .dash { width: 18px; }
+    .lang-switch { right: 14px; bottom: 16px; }
+    #scroll-hint { display: none; }
   }
+
+  /* 触摸设备（平板等宽屏）没有悬停：贴着光标那枚永远不会出现，
+     所以让标题下面那枚常驻，入口不至于丢 */
+  @media (hover: none) {
+    /* 宽屏触摸设备同理：常驻的那枚就是入口，必须可点 */
+    #caption .cap-cta {
+      opacity: 1;
+      transform: none;
+      pointer-events: auto;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+  }
+
+  /* 系统开了"减少动态效果"：把装饰性的呼吸 / 扫描线关掉，但保留可读性 */
+  @media (prefers-reduced-motion: reduce) {
+    .grain { display: none; }
+    #scroll-hint .mouse i { animation: none; }
+    /* 返回符号的"折一下"也去掉：只留一个静止的箭头 */
+    .glyph-back { transition: none; }
+    .cap--home:hover .glyph-back { transform: none; }
+  }
+
 </style>
 </head>
-<body>
+<body class="skin-combo">
 
   <canvas id="stage"></canvas>
 
   <div class="vignette"></div>
+  <div class="grain"></div>
 
-  <!-- 返回首页（左上）：这是全页唯一会跳走的按钮 -->
-  <nav class="hud hud--left" aria-label="Back to home" data-i18n-aria="nav.backLabel">
-    <a class="nav-btn" href="./" id="nav-home" data-i18n="nav.back">&larr; HOME</a>
+  <!-- 返回首页时的黑场 -->
+  <div id="page-fade" aria-hidden="true"></div>
+
+  <!-- 返回首页（左上）：这是全页唯一会跳走的按钮。
+       胶囊组件（asset/ui/capsule.css + capsule.js）负责外观；
+       跳转前要先压黑 + 留 piano:enter 标记，所以点击逻辑在下面的普通脚本里。
+
+       按钮上不写字：一枚几何折返符号（↩ 的直角版 —— 横出去、折下来、箭头朝左），
+       和画面上其它标记同一套笔画：2px 等粗、直角、方头。
+       名字给读屏走 aria-label，悬停提示走 title，两者共用 nav.backLabel 一个 key，
+       切 IT / EN 时一起变（见 applyLang）。 -->
+  <nav class="hud hud--left">
+    <a class="cap cap--nav cap--hud cap--home" href="./" id="nav-home"
+       aria-label="Back to home" data-i18n-aria="nav.backLabel"
+       title="Back to home" data-i18n-title="nav.backLabel">
+      <span class="cap__row">
+        <span class="cap__label" aria-hidden="true">
+          <svg class="glyph-back" viewBox="0 0 18 16" width="18" height="16"
+               fill="none" stroke="currentColor" stroke-width="2"
+               stroke-linecap="butt" stroke-linejoin="miter" focusable="false">
+            <path d="M8.5 14 4 10l4.5-4"/>
+            <path d="M8.5 10H15V3"/>
+          </svg>
+        </span>
+      </span>
+    </a>
   </nav>
 
-  <!-- 右上：作品编号标签（不可点） -->
-  <div class="hud hud--right">
-    <span class="tag"><span data-i18n="works.tag">ART WORKS · 01</span><i aria-hidden="true"></i></span>
+  <!-- 右上角原本有一枚“ART WORKS · 01 / 03”虚线读数框，已按需求去掉：
+       编号本来就由底部标尺（01 — 02 — 03）表示，这里不再重复。 -->
+
+  <!-- 模型下方的作品标题：只写一条，语言跟右下角 IT / EN 走 -->
+  <div id="caption" aria-live="polite">
+    <h1 class="cap-title" id="cap-title">Rigetto del trapianto</h1>
+    <span class="cap-cta"><i aria-hidden="true"></i><span data-i18n="works.cta">VIEW PROJECT</span></span>
   </div>
 
-  <!-- 左下：操作提示 -->
-  <p class="hint" data-i18n="works.hint">MOVE · CLICK</p>
-
-  <!-- 右下：语言开关（与首页共用同一个 localStorage 键，互相同步） -->
-  <div class="lang-switch" id="lang-switch" role="group" aria-label="Lingua / Language">
-    <button type="button" class="lang-btn is-active" data-lang="en" aria-pressed="true">EN</button>
-    <button type="button" class="lang-btn" data-lang="it" aria-pressed="false">IT</button>
+  <!-- 悬停入口：鼠标指到作品（模型 / 照片 / 点云）上时，贴着光标浮出来。
+       文案跟着右下角的 IT / EN 走，和标题下面那枚共用同一个 key。 -->
+  <div id="hover-cta" aria-hidden="true">
+    <i aria-hidden="true"></i><span data-i18n="works.cta">VIEW PROJECT</span>
   </div>
+
+  <!-- 底部进度标尺：游标位置 = index + 蓄力进度 -->
+  <div id="ruler" aria-hidden="true">
+    <span class="tick" data-i="0">01</span>
+    <i class="dash"></i>
+    <span class="tick" data-i="1">02</span>
+    <i class="dash"></i>
+    <span class="tick" data-i="2">03</span>
+    <b id="ruler-cursor"></b>
+  </div>
+
+  <!-- 滚轮微标：首次成功翻页后淡出 -->
+  <div id="scroll-hint" aria-hidden="true">
+    <span class="mouse"><i></i></span>
+    <span data-i18n="works.scroll">SCROLL</span>
+  </div>
+
+  <!-- 右下：语言开关（与首页共用同一个 localStorage 键，位置也与首页一致） -->
+  <div class="cap-group lang-switch" id="lang-switch" role="group" aria-label="Lingua / Language">
+    <button type="button" class="cap cap--sm cap--hud is-active" data-lang="en" aria-pressed="true">
+      <span class="cap__row"><span class="cap__label">EN</span></span>
+    </button>
+    <button type="button" class="cap cap--sm cap--hud" data-lang="it" aria-pressed="false">
+      <span class="cap__row"><span class="cap__label">IT</span></span>
+    </button>
+  </div>
+
+  <!-- 详情页占位层 -->
+  <section id="sheet" aria-hidden="true">
+    <span class="sheet-no" id="sheet-no">WORK 01</span>
+    <h2 class="sheet-it" id="sheet-it">Rigetto del trapianto</h2>
+    <p class="sheet-en" id="sheet-en">Transplant Rejection</p>
+    <div class="sheet-rule"></div>
+    <p class="sheet-note" data-i18n="sheet.note">PROJECT PAGE IN PROGRESS</p>
+    <button type="button" class="cap cap--nav cap--hud" id="sheet-back">
+      <span class="cap__row"><span class="cap__label" data-i18n="sheet.back">&larr; BACK TO WORKS</span></span>
+    </button>
+  </section>
 
   <div id="loader">
-    <div class="bar"><i id="bar"></i></div>
     <div class="err" id="err"></div>
   </div>
 
@@ -412,113 +642,380 @@
     }
   }
   </script>
+
+  <!-- 胶囊按钮的行为层（零依赖、非 module），必须排在下面的 module 之前：
+       module 里用 Capsule.bind 接管返回键与语言开关的点击 / 选中态。 -->
+  <script src="asset/ui/capsule.js"></script>
+
+  <!-- 组合皮肤自动补 .fx 层（和首页一致）：排在 capsule.js 之后。 -->
+  <script src="asset/ui/capsule-combo.js"></script>
+
+  <script>
+  /* ============================================================
+     返程：HOME → 首页
+     ------------------------------------------------------------
+     首选浏览器历史（history.back()）：从首页点进来时，index.html 还在
+     往返缓存（bfcache）里，back() 直接把它原地恢复 —— 钢琴、粒子、时间轴
+     全停在上一次离开的那一帧，不重新下载、不重演那套 0→100 的载入动画，
+     也没有黑场要等。（index.html 的 pageshow 处理会把离场时压上的黑场撤掉。）
+
+     只有"没有首页历史"（直接打开 works.html、从外部链接进来）才重新加载首页。
+     那条路会留一个 sessionStorage 标记（piano:enter = 'scatter'），
+     首页读到它就把时间轴起点推到「重组」段 —— 尘从深空里聚回成琴，
+     视觉上接着上一段，而不是"同一台琴又凭空出现"。
+
+     普通脚本（非 module）：three 从 CDN 下来之前就要能点、能压黑。
+     ============================================================ */
+  (function () {
+    'use strict';
+
+    var fade = document.getElementById('page-fade');
+    var home = document.getElementById('nav-home');
+    if (!home || !fade) return;
+
+    /* 上一条历史是不是我们自己首页？referrer 为空（外链 / 直接打开 / 站点设了
+       no-referrer）一律当作不是 —— 宁可在新文档里重载一次，也不能 back()
+       到别的站点去。 */
+    function cameFromHome() {
+      if (history.length < 2) return false;
+      var ref = document.referrer;
+      if (!ref) return false;
+      try {
+        var u = new URL(ref);
+        return u.origin === location.origin && /\/(index\.html)?$/.test(u.pathname);
+      } catch (e) {
+        return false;
+      }
+    }
+
+    home.addEventListener('click', function (ev) {
+      if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey || ev.button !== 0) return;
+      ev.preventDefault();                       // 转场自己负责跳转（含重复点击）
+      if (home.dataset.leaving === '1') return;
+      home.dataset.leaving = '1';
+
+      var href = home.getAttribute('href') || './';
+      var viaBack = cameFromHome();
+
+      /* 走 back() 时首页是缓存实例：主模块不会再执行，标记写了没人消费，
+         还会污染下一次真正的载入 —— 所以只在这条"真·重新加载"的路上写。 */
+      if (!viaBack) {
+        try { sessionStorage.setItem('piano:enter', 'scatter'); } catch (e) { /* 隐私模式忽略 */ }
+      }
+
+      function leave() {
+        if (viaBack) history.back();
+        else window.location.href = href;
+      }
+
+      var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (reduced) { leave(); return; }
+
+      fade.classList.add('is-on');
+      // 等黑场铺满（CSS 0.42s）再走：两条路都接得上
+      setTimeout(leave, 430);
+    });
+
+    /* 往返缓存：这一页同样会从内存里被恢复（读者在首页按"前进"回来）。
+       这两个状态不复位，回来就是一张压着黑场、HOME 也点不动的死页面。 */
+    window.addEventListener('pageshow', function (ev) {
+      if (!ev.persisted) return;
+      home.dataset.leaving = '';
+      fade.classList.remove('is-on');
+    });
+  })();
+  </script>
+
   <script type="module">
     /* ==========================================================================
-       Art Works · 能量脊柱（Spine / Energy Skeleton）
+       Art Works · 棱镜外壳（PRISM SHELL）
        --------------------------------------------------------------------------
-       技术栈：Three.js r160 (ESM) + 原生 GLSL + UnrealBloomPass（和首页同一套后期链）
+       三件作品排成一个环，横向翻页；每件模型就是它本来应该被看到的样子。
 
-       画面由三样东西组成，全部是代码生成的，不加载任何模型/贴图：
-         ① 脊柱曲线：一条 CatmullRomCurve3，每帧重写 24 个控制点
-              rest(t)         静止的 S 形骨架
-            + bend(t)         鼠标 → 悬臂梁形变（根部钉死、梢部自由）
-            + wave(t, time)   两层驻波 + 两层行波 → 有机波动（Organic Wave）
-         ② 骨节：22 个「外环 + 内环 + 四根外刺」的合并几何，按曲线切向摆位并自转
-         ③ 能量髓：~900 个加法混合的点，沿曲线螺旋缠绕 → 一条发光的神经束
-         最后整幅画面过一遍 Bloom，青 → 紫罗兰，黑底不抬灰。
+       实体模型 / 照片 → 化尘 → 星尘流场 → 重聚，一件一件无限循环（第 5.5–5.12 节）。
+       变形不是"整块淡出再淡入"：一道带噪声的空间波扫过表面，
+       网格被裁掉的那一格，粒子就在同一帧、同一位置长出来 —— 网格的片元着色
+       与粒子的顶点着色调用的是同一个 morphField()、同一个 uFront，
+       所以接缝处既不会重影，也不会出现"中间空一截"。
 
-       为什么弯曲用悬臂梁挠曲线 (3t² − t³)/2 而不是直接 lerp：
-         这条曲线的根部值和一阶导都是 0，意味着脊柱底端是"钉死"的，
-         弯曲只能是自下而上逐节生长出来，正是脊椎被外力压弯的观感；
-         直接插值会变成整条平移，看起来像一根被拖走的绳子，没有骨骼感。
+       除此之外：模型放在展台上慢慢自转，按住鼠标可以任意方向转它；
+       照片保持原样不动；滚轮翻页。所有可调数字都在 CONFIG（第 0 节）。
        ========================================================================== */
 
     import * as THREE from 'three';
-    import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-    import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-    import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-    import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-    import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
-    import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+    import { MeshSurfaceSampler } from 'three/addons/math/MeshSurfaceSampler.js';
 
     /* ==========================================================================
-       0. 配置（所有可调参数集中在这里，不散落在函数体里）
+       0. 配置 ————————————————————————————————————————————————————————————————
+       所有"能调的数字"都在这里；函数体里只允许出现它们的组合，不再写死。
        ========================================================================== */
 
     const IS_MOBILE = matchMedia('(max-width: 720px)').matches;
-    // 系统开了"减少动态效果"就降速降幅：前庭敏感的人不该被这条脊椎甩到
+    // 系统开了"减少动态效果"：不摆动、不翻页动画，只保留最基础的换页
     const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     const CONFIG = {
-      spine: {
-        length:   IS_MOBILE ? 9.2 : 10.4,    // 脊柱总长（世界单位）
-        bones:    IS_MOBILE ? 16 : 20,      // 骨节数量
-        samples:  24,                       // 曲线控制点数（每帧原地重写）
-        restSway: 0.55,                     // 静止 S 形的横向摆幅
-      },
+      // 归一化：最长边缩到 targetSize，中心对齐原点（三件作品的体量因此可比）
+      // 上限取 2.56：再大，模型下缘就会压到标题上（标题固定在模型下方）
+      // 逐件还会再乘 WORKS[i].size —— "最长边归一"只保证包围盒最长边一样，
+      // 画面上的占地差得很远（立方体三面都满、房子又长又扁）。见下面的实测表。
+      targetSize: IS_MOBILE ? 2.18 : 2.56,
 
-      // 鼠标 → 弯曲：一个二维阻尼弹簧，见第 8 节
-      bend: {
-        stiff: IS_MOBILE ? 26 : 34,   // 刚度：越大越跟手、越硬
-        damp:  7.6,                   // 阻尼：越小越"果冻"，会多荡几下
-        gainX: IS_MOBILE ? 1.9 : 2.4, // 左右摆幅
-        gainZ: IS_MOBILE ? 1.4 : 1.8, // 前后摆幅（透视里读作钻进/钻出屏幕）
-      },
+      camera: { fov: 42, pos: [0, 0.16, 8.6] },
 
-      wave: {
-        amp:   REDUCED ? 0.16 : 0.34, // 有机波振幅
-        speed: REDUCED ? 0.35 : 1.0,  // 时间缩放
-      },
+      // 翻页：duration 是动画时长，lock 是输入锁（防连跳）
+      turn: { duration: 1.02, lock: 980 },
 
-      // 能量髓：沿曲线缠绕的发光点
-      cord: {
-        count:  IS_MOBILE ? 620 : 900,
-        turns:  3.2,     // 全程绕几圈
-        radius: 0.085,   // 缠绕半径
-        size:   0.021,   // 世界尺寸（运行时按投影换算成像素）
-      },
+      // 滚轮 → 蓄力进度
+      wheel: { sens: 0.0018, trigger: 0.36, idle: 130, fling: 220, flingWindow: 140 },
 
-      colors: {
-        cyan:    '#00ccff',  // 底部：冰青（比 #00ffff 深一档，否则'骨节+泛光'会一起烧成白）
-        violet:  '#a45cff',  // 顶部：紫罗兰
-        magenta: '#ff3ba7',  // 能量脉冲：洋红
-        white:   '#eafcff',  // 白热内核
-      },
+      hover: { pad: 1.24 },   // pad = 拾取用的隐形碰撞球半径相对半对角
 
-      bloom: { strength: 0.95, radius: 0.60, threshold: 0.22 },
+      /* 拖拽转模型（只对实体模型生效，照片不转）：
+         sens     = 每像素多少弧度（0.0082 ≈ 一张 1280 宽的屏横拖一次约 210°）
+         maxPitch = 俯仰上下限（rad）：留 6° 余量，避免转到正上/正下的退化视角
+         damp     = 松手后惯性的衰减速度（1/s），越大停得越快
+         maxVel   = 惯性角速度上限（rad/s）：防止一甩就转好几圈 */
+      orbit: { sens: 0.0082, maxPitch: 1.46, damp: 4.5, maxVel: 7 },
+
+      /* ------------------------------------------------------------------------
+         模型 ↔ 粒子 无限循环（第 5.5–5.12 节）
+         ------------------------------------------------------------------------
+         节奏（四个阶段首尾相接成环，总长 = 下面四个时长之和）：
+           holdDuration       阶段 A 停留：完整实体 / 照片
+           transitionDuration 阶段 B 消散 / 阶段 D 重聚（两段共用同一个时长）
+           flowDuration       阶段 C 粒子流场
+
+          整段过渡只有**两个**数在动（与首页钢琴同一套分工，见第 5.12 节）：
+            uFront  潮线扫到哪儿了 —— 网格 discard / 粒子出生，同一个场、同一个阈值
+            uMorph  尘离表面多远了 —— 0 = 整张尘皮还贴着表面，1 = 纯星尘
+          所以是"先把表面一格一格换成尘皮（morph 仍为 0），整件换完了才一起松开"。
+          顺序反了就会看到"模型还完整、尘已经在飞"—— 那正是接缝对不上的根源。
+
+         艺术参数：
+           enabled        总开关（系统开了"减少动态效果"时也会自动关掉）
+           particleCount  每件采多少个粒子（手机默认 12000，桌面 34000）
+           particleAlpha  粒子整体不透明度上限（加法混合，别超过 0.8）
+           curlFrequency  旋度噪声的空间频率：越大，涡流越碎（"烟"→"细沙"）
+           curlAmplitude  旋度位移幅度（世界单位）：越大，尘卷得越开
+           particleSize   粒子基准尺寸（世界单位，最后按透视换算成像素）
+           particleSizeMax 粒子的像素上限（贴到镜头前的点不会糊满屏）
+           particleColor  粒子主色；null = 逐件用 WORKS[i].accent
+           flowSpin       星尘旋臂自转角速度（rad/s）
+           flowRadius     星尘半径 = 模型半对角 × 该系数
+           flowLift       脱离 / 落位时沿法线鼓起的幅度
+           waveAxis       空间波的推进方向（模型局部空间）：
+                          [0,1,0] = 由下往上扫，[1,0,0] = 由左往右扫
+           waveWobble     潮线被噪声推歪的强度（0 = 一条笔直的线）
+           waveNoise      潮线的空间频率
+           seamWidth      接缝渐显宽度（场值空间）：只用来抹掉硬边，不参与"起飞"
+           stagger        逐点错峰比例：0 = 整团同时散，0.55 = 一层层荡开（首页同款）
+           curlIdle       贴着表面时的残余流动：刚化出的尘不会像一张死皮
+           frontMax       前沿上限（必须 > 1：扫完全部表面后还留一点余量，
+                          粒子才会 100% 脱离；网格在 1.0 时就已全部化尘）
+           edgeWidth      分界线亮边宽度
+           rimGain        亮边强度
+           settleRate     被翻走 / 被手抓住时，多快收回到实体（1/s）
+       ------------------------------------------------------------------------ */
+
+      morph: {
+        enabled: true,
+        holdDuration: 3.0,
+        transitionDuration: 1.3,
+        flowDuration: 2.6,
+
+        particleCount: IS_MOBILE ? 12000 : 34000,
+        particleSize: 0.0135,
+        particleSizeMax: 46,
+        particleAlpha: 0.68,
+        particleColor: null,
+
+        curlFrequency: 0.62,
+        curlAmplitude: 0.36,
+        flowRadius: 0.95,
+        flowSpin: 0.14,
+        flowLift: 0.22,
+
+        waveAxis: [0, 1, 0],
+        waveWobble: 0.35,
+        waveNoise: 4.0,
+        seamWidth: 0.015,
+        stagger: 0.55,
+        curlIdle: 0.018,
+        frontMax: 1.45,
+        edgeWidth: 0.022,
+        rimGain: 1.0,
+
+        settleRate: 9,
+      },
+    };
+    /* --------------------------------------------------------------------------
+       作品表
+       --------------------------------------------------------------------------
+       href 有值 → 点击作品直接跳详情页（见第 8 节）；null → 落到占位层。
+       目前只有 01 做了详情页（work-01.html），02 / 03 仍用占位层。
+
+       accent 只喂 HUD：:root 的 --accent / --accent-soft。模型本身不染色。
+
+       spin / rotY / rotX：实体模型绕自己的 Y 轴慢慢自转（spin = rad/s），
+       初始角由 rotY / rotX 给出；用户按住拖拽时自转暂停，角度直接交给手
+       （见第 8 节）。照片不给这三项 —— 一张贴图平面转起来只会露出没贴图的背面。
+
+       matte 是为 magic_cube 单独开的：这个 GLB 没写 metallicFactor，
+       three 按 glTF 规范默认 1.0 —— 没有环境贴图时会渲成一堆黑块。
+       它是彩纸/塑料质感的魔方，所以按哑光处理。
+       -------------------------------------------------------------------------- */
+
+    const WORKS = [
+      {
+        id: '01',
+        kind: 'glb',
+        src: 'asset/model/magic_cube.glb',
+        accent: '#ff4fd8',
+        orbit: true,          // 可拖拽：按住鼠标能任意方向转
+        spin: 0.42,           // 自转角速度（rad/s）≈ 15°/s：读完一张面不会晕
+        rotY: -0.56,          // 起始角就偏离正面：正对着读不出体积，像一张贴纸
+        rotX: 0.13,           // 起始略俯视，露出顶面
+        matte: true,
+        /* 体量补偿：立方体三个面都朝着镜头，最长边同为 2.56 时它比照片"满"得多。
+           0.72 时屏幕占地仍有 ~443×384px（照片只有 253×275px），画面里太抢；
+           再收到 0.56（小 22%）→ ~345×300px，和 02 的体量才对得上。 */
+        size: 0.56,
+        title: { it: 'Rigetto del trapianto', en: 'Transplant Rejection' },
+        href: 'work-01.html',   // 第一件已有详情页：点击作品 / VIEW PROJECT 直接跳过去
+      },
+      {
+        id: '02',
+        kind: 'image',
+        src: 'asset/model/work2.png',
+        accent: '#ffb057',
+        // 照片保持原样：不自转、不可拖拽、click 行为不变
+        matte: false,
+        size: 1,              // 基准：另外两件都朝它看齐（2.33 × 2.56 的竖幅平面）
+        title: { it: 'Non siamo mai esistiti indipendentemente', en: 'We Have Never Existed Independently' },
+        href: null,
+      },
+      {
+        id: '03',
+        kind: 'glb',
+        src: 'asset/model/less_25mb.glb',
+        accent: '#59e6ff',
+        orbit: true,
+        spin: 0.26,           // 扫描件慢一点：房子转太快读不出结构
+        rotY: 0.42,
+        rotX: 0.10,
+        /* 和魔方同一个坑：这个扫描件也没写 metallicFactor → 规范默认 1.0。
+           金属度拉满时它整个变成"白房间的镜子"，白墙反成一片过曝的灰白，
+           贴图里的细节全洗掉（这就是之前"模型太亮"的真正原因，不是泛光）。
+           按混凝土／石膏的哑光处理，墙面的污渍和窗洞才回得来。 */
+        matte: true,
+        /* 贴图自带阳光，再叠一层键光就糊成白墙：albedo 乘 0.62 压到中间调，
+           墙面污渍 / 窗洞才回来（见 patchSolidMaterial 的 gain）。 */
+        gain: 0.62,
+        /* 这栋房子又长又扁（原包围盒最长边→2.56 时只有 2.54 × 0.54 × 1.33），
+           按最长边归一后屏幕上只有 304×96px，和照片一比像缩在角落里。
+           1.45 时仍偏小（约 3.7 × 0.78 × 1.93，占地 ~441×139px），
+           再放到 1.7（约 4.3 × 0.92 × 2.26，占地 ~517×163px），横向才撑得开。
+           手机竖屏可视宽度只有 ~2.8 世界单位，1.7 会把房子顶出左右两条边，
+           所以窄屏只放到 1.25（~2.7 宽，两侧仍留一点边距）。 */
+        size: IS_MOBILE ? 1.25 : 1.7,
+        title: { it: 'Specchietto retrovisore', en: 'Rearview Mirror' },
+        href: null,
+      },
+    ];
+
+    /* magic_cube 的材质名就是它的配色（GLB 里没有 baseColorFactor，也没贴图）：
+       不回填颜色的话整颗魔方会是白的 —— 那不是"原貌"。 */
+    const NAME_COLORS = {
+      black:  0x15151c,
+      blue:   0x2f6bff,
+      green:  0x2fd06a,
+      red:    0xff3b4e,
+      orange: 0xff8a2b,
+      white:  0xf3f5fa,
+      logo:   0xffd85c,
+      yelow:  0xffd23f,
+      yellow: 0xffd23f,
     };
 
+    /* --------------------------------------------------------------------------
+       文案（与首页共用 piano.lang 这一个键，两边语言永远同步）
+       -------------------------------------------------------------------------- */
+
+    const I18N = {
+      en: {
+        /* 返回键不写字：这一条只给 aria-label 和 title 用 */
+        'nav.backLabel': 'Back to home',
+        'works.cta':     'VIEW PROJECT',
+        'works.scroll':  'SCROLL',
+        'sheet.no':      'WORK',
+        'sheet.note':    'PROJECT PAGE IN PROGRESS',
+        'sheet.back':    '← BACK TO WORKS',
+      },
+      it: {
+        'nav.backLabel': 'Torna alla home',
+        'works.cta':     'VEDI IL PROGETTO',
+        'works.scroll':  'SCORRI',
+        'sheet.no':      'OPERA',
+        'sheet.note':    'PAGINA DEL PROGETTO IN PREPARAZIONE',
+        'sheet.back':    '← TORNA ALLE OPERE',
+      },
+    };
+
+    const LANG_KEY = 'piano.lang';
     /* ==========================================================================
-       1. DOM 引用
+       1. DOM 引用 —— 载入层上的报错要能在 WebGL 起不来时显示出来
        ========================================================================== */
 
-    const canvas   = document.getElementById('stage');
-    const elLoader = document.getElementById('loader');
-    const elBar    = document.getElementById('bar');
-    const elErr    = document.getElementById('err');
+    const canvas    = document.getElementById('stage');
+    const elLoader  = document.getElementById('loader');
+    const elErr     = document.getElementById('err');
+    const elCaption = document.getElementById('caption');
+    const elCapTitle = document.getElementById('cap-title');
+    const elHoverCta = document.getElementById('hover-cta');
+    const elCapCta  = document.querySelector('#caption .cap-cta');
+    const elRuler   = document.getElementById('ruler');
+    const elCursor  = document.getElementById('ruler-cursor');
+    const elHint    = document.getElementById('scroll-hint');
+    const elSheet   = document.getElementById('sheet');
+    const elSheetNo = document.getElementById('sheet-no');
+    const elSheetIt = document.getElementById('sheet-it');
+    const elSheetEn = document.getElementById('sheet-en');
+    const elSheetBack = document.getElementById('sheet-back');
+    const tickEls   = Array.from(document.querySelectorAll('#ruler .tick'));
 
-    /** 载入层上的报错：WebGL 起不来时至少让用户看到原因，而不是一片黑 */
-    function fail(msg) {
-      elBar.parentElement.style.display = 'none';
+    /**
+     * 载入层的报错：WebGL / 模型失败时至少让用户看到原因，而不是一片黑
+     * （载入层平时是纯黑的，只有这段错误文案会出现在上面）
+     */
+    function fail(html) {
+      /* 载入层已经撤掉（第一件上屏之后，02/03 还在后台载）：这时不能把黑屏
+         再掀回来压住画面，只报到控制台；缺的那件自然不在翻页环里。 */
+      if (state.revealed) {
+        console.error('[works] 后台资源载入失败：', String(html).replace(/<[^>]+>/g, ' '));
+        return;
+      }
       elErr.style.display = 'block';
-      elErr.innerHTML = msg;
+      elErr.innerHTML = html;
+      if (elLoader) elLoader.classList.remove('done');
     }
 
     /* ==========================================================================
-       2. 渲染器 / 场景 / 相机
+       2. 渲染器 / 场景 / 相机 / 灯
        --------------------------------------------------------------------------
-       和首页保持一致的三条：
-         · pixelRatio 钳在 2（移动端 1.75）—— Bloom 的采样成本按面积走
-         · 清除色必须是纯黑：进 RenderTarget 后按线性值处理，
-           带一点蓝都会被 ACES + sRGB 放大成灰雾（首页踩过这个坑）
-         · tone mapping 交给最后的 OutputPass，这里只设定模式
+       和首页、脊柱页保持同一套约定：
+         · pixelRatio 钳在 2（移动端 1.75）
+         · 清除色必须是纯黑：带一点蓝都会被 ACES + sRGB 放大成灰雾
+         · 直接渲染到画布，tone mapping 由 renderer 自己做（没有后期链）
        ========================================================================== */
 
     let renderer;
     try {
       renderer = new THREE.WebGLRenderer({
         canvas,
-        antialias: false,       // 后期链里 MSAA 不作用于 RenderTarget，不如把 dpr 拉高
+        antialias: true,
         alpha: false,
         powerPreference: 'high-performance',
         stencil: false,
@@ -529,818 +1026,2150 @@
       throw err;
     }
 
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, IS_MOBILE ? 1.75 : 2));
+    const DPR = Math.min(window.devicePixelRatio || 1, IS_MOBILE ? 1.75 : 2);
+    renderer.setPixelRatio(DPR);
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setClearColor(0x000000, 1);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    // 曝光压到 1 以下：骨节是自发光材质，1.1 会让环心直接烧成白色，
-    // Bloom 再叠一层就整条糊掉了（实测 1.1 时整幅画面都在发光）
-    renderer.toneMappingExposure = 0.95;
+    renderer.toneMappingExposure = 1.0;
 
     const scene = new THREE.Scene();
-    // 这里不挂 scene.fog：骨节与能量髓都是自定义 ShaderMaterial，
-    // 不包含 fog 着色块，挂了也不会生效 —— 深度层次交给 Bloom 与相机景深错觉。
-
-    /* 相机：右前方略微俯视的 3/4 视角。
-       正对着看时骨节的环面是水平的，从正前方只能看到一条条横线，
-       整条脊柱会读成"一叠横条"；偏十来度就同时看得到环口和椎体侧面。 */
-    const CAM_BASE = { x: 3.6, y: 2.2, z: 16.4 };
-    let camScale = 1;   // 窄屏整体后退时按同比例缩放 x / y 偏移
 
     const camera = new THREE.PerspectiveCamera(
-      38,
+      CONFIG.camera.fov,
       window.innerWidth / window.innerHeight,
       0.1,
       120
     );
-    camera.position.set(CAM_BASE.x, CAM_BASE.y, CAM_BASE.z);
-    camera.lookAt(0, 0, 0);
+    camera.position.set(CONFIG.camera.pos[0], CONFIG.camera.pos[1], CONFIG.camera.pos[2]);
+    /* 视点压在作品中心之下：作品因此在画面里"悬"在偏上位置，
+       底部留给标题 / 标尺。数值是世界单位，0.62 ≈ 屏高 9% 的抬升。 */
+    const CAM_LOOK = new THREE.Vector3(0, -0.62, 0);
+    camera.lookAt(CAM_LOOK);
 
-    // 场景里没有任何 PBR 材质（骨节是自定义着色器），所以不需要灯光与环境贴图
+    /* 环境：只有 RoomEnvironment 这一张程序化生成的贴图。
+       魔方那类"没写金属度"的 GLB 一旦 metalness = 1 而没有环境，会黑成剪影；
+       有环境之后同一份材质立刻读得出体积。强度在材质上单独压（0.45）。 */
+    try {
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+      pmrem.dispose();
+    } catch (e) {
+      console.warn('[works] 环境贴图生成失败，退回纯灯光', e);
+    }
+
+    /* 两盏中性白光：一盏左上前方的键光定体积，一盏右侧的补光把暗部提到能读细节。
+       都用纯白 —— 彩色灯会把模型染成一种色相，看起来就像"加了效果"。
+       强度是量出来的：再亮，白墙扫描件（less_25mb）的墙面就会过曝成一片白；
+       再暗，它又缩成一团灰。 */
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.35);
+    keyLight.position.set(4.6, 6.2, 6.4);
+    scene.add(keyLight);
+
+    const fillLight = new THREE.DirectionalLight(0xffffff, 0.42);
+    fillLight.position.set(-6.0, -2.2, 3.6);
+    scene.add(fillLight);
+
+    // 场景根：所有作品挂在它下面；翻页只动作品自己的 group.position.x
     const root = new THREE.Group();
     scene.add(root);
-
-
     /* ==========================================================================
-       3. 骨节几何：一次合并，所有骨节共用
-       --------------------------------------------------------------------------
-       单个骨节 = 外环（椎体） + 内环（髓孔） + 四根外刺（棘突），
-       全部由 THREE 内置几何体拼出来，再用 mergeGeometries 合成一份：
-         · 22 个骨节共享同一份 BufferGeometry → 显存只占一份
-         · 合并要求属性完全一致（position / normal / uv 且同为 indexed），
-           Torus 与 Cone 都满足，所以不会触发 "attribute mismatch"
-       坐标系约定：环平面放在 XZ，**局部 +Y = 脊柱轴向**。
-       摆位时只要把局部 +Y 对齐曲线切向，整串骨节就自然串起来了。
+       3. 贴图降采样 ————————————————————————————————————————————————————————————
+       less_25mb 内嵌的是 9216² JPEG：直接上传会顶满显存，也会把首帧拖慢。
+       统一降到 2048（移动端 1024）再交给材质当贴图用。
        ========================================================================== */
 
-    function buildVertebraGeometry() {
-      const parts = [];
+    const readerCache = new Map();   // map.uuid → canvas，同一张图只降一次
 
-      // ① 外环：半径 0.42、管径 0.055。管够细，Bloom 才会把它晕成一圈光晕
-      const outer = new THREE.TorusGeometry(0.42, 0.068, 8, 40);
-      outer.rotateX(Math.PI / 2);   // 环平面 XY → XZ，轴向变成 +Y
-      parts.push(outer);
+    function downsampledCanvas(image, maxSize) {
+      const w0 = image.width || 0;
+      const h0 = image.height || 0;
+      if (!w0 || !h0) return null;
 
-      // ② 内环：髓孔。细一圈、矮一点，给环心留出层次，不然中心是个空心洞
-      const inner = new THREE.TorusGeometry(0.2, 0.03, 6, 28);
-      inner.rotateX(Math.PI / 2);
-      parts.push(inner);
+      const k = Math.min(1, maxSize / Math.max(w0, h0));
+      const w = Math.max(1, Math.round(w0 * k));
+      const h = Math.max(1, Math.round(h0 * k));
 
-      // ③ 四根外刺：45° / 135° / 225° / 315° —— 避开正前正后，侧看才有剪影
-      const up = new THREE.Vector3(0, 1, 0);
-      const dir = new THREE.Vector3();
-      const quat = new THREE.Quaternion();
-      for (let i = 0; i < 4; i++) {
-        const a = Math.PI * 0.25 + i * Math.PI * 0.5;
-        dir.set(Math.cos(a), 0, Math.sin(a));
-
-        const spike = new THREE.ConeGeometry(0.048, 0.3, 5);
-        // 圆锥默认朝 +Y：先转到径向后，再推到外环边缘
-        quat.setFromUnitVectors(up, dir);
-        spike.applyQuaternion(quat);
-        spike.translate(dir.x * 0.57, 0, dir.z * 0.57);
-        parts.push(spike);
-      }
-
-      const merged = mergeGeometries(parts, false);
-      // 兜底：万一合并失败（例如未来 three 改了属性布局），至少还有主环可看
-      const geo = merged || parts[0];
-      geo.computeBoundingSphere();
-      return geo;
+      const cv = document.createElement('canvas');
+      cv.width = w;
+      cv.height = h;
+      const ctx = cv.getContext('2d');
+      if (!ctx) return null;
+      ctx.drawImage(image, 0, 0, w, h);
+      return cv;
     }
 
-    /* ==========================================================================
-       4. 脊柱曲线
-       --------------------------------------------------------------------------
-       控制点数组只创建一次，每帧原地 .set() 改写，不重新 new ——
-       否则每帧都要被 GC 收掉 24 个 Vector3 和一条曲线。
-       曲线类型用默认的 centripetal：控制点间距被鼠标拉得不均匀时不会打结。
-       ========================================================================== */
-
-    const SAMPLE_COUNT = CONFIG.spine.samples;
-    const controlPoints = Array.from({ length: SAMPLE_COUNT }, () => new THREE.Vector3());
-    const spineCurve = new THREE.CatmullRomCurve3(controlPoints, false, 'centripetal');
-
-    const UP = new THREE.Vector3(0, 1, 0);
-
-    /**
-     * 悬臂梁挠曲线：根部（t=0）位移与斜率都是 0，梢部（t=1）自由
-     * 由 y = P·x²(3L − x) / (6EI) 归一化而来
-     * @param {number} t 0..1
-     * @returns {number} 0..1 的形变权重（根部刚性、梢部最软）
-     */
-    function cantilever(t) {
-      return (3 * t * t - t * t * t) * 0.5;
+    /** 取（并缓存）某个贴图的降采样 canvas —— 没有贴图返回 null */
+    function canvasOf(map) {
+      if (!map || !map.image) return null;
+      if (readerCache.has(map.uuid)) return readerCache.get(map.uuid);
+      const cv = downsampledCanvas(map.image, IS_MOBILE ? 1024 : 2048);
+      readerCache.set(map.uuid, cv);
+      return cv;
     }
 
     /**
-     * 每帧重写曲线控制点
-     * @param {number} time 秒
-     * @param {THREE.Vector2} bend 当前弯曲量（x = 左右 / y = 前后）
+     * 归一化：把对象装进一个 wrapper，整体缩放 + 居中。
+     * 返回的 radius 是缩放后的半对角 —— 只给拾取用的隐形碰撞球做参考。
      */
-    function updateSpine(time, bend) {
-      const L = CONFIG.spine.length;
-      const sway = CONFIG.spine.restSway;
-      const w = time * CONFIG.wave.speed;
+    function normalizeWrapper(obj, targetSize) {
+      obj.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(obj);
+      const size = box.getSize(new THREE.Vector3());
+      const center = box.getCenter(new THREE.Vector3());
+      const scale = targetSize / Math.max(size.x, size.y, size.z, 1e-6);
 
-      for (let i = 0; i < SAMPLE_COUNT; i++) {
-        const t = i / (SAMPLE_COUNT - 1);
-        const p = cantilever(t);          // 形变权重
+      const wrap = new THREE.Group();
+      wrap.add(obj);
+      wrap.scale.setScalar(scale);
+      wrap.position.set(-center.x * scale, -center.y * scale, -center.z * scale);
 
-        // ① 静止骨架：一条很浅的 S（两段反向正弦），避免死板的直棍
-        let x = sway * Math.sin(t * Math.PI * 1.15 + 0.15) * 0.55;
-        let z = sway * 0.40 * Math.sin(t * Math.PI * 0.85 - 0.40);
-
-        // ② 鼠标弯曲：根部锁死，越往梢部越明显
-        x += bend.x * CONFIG.bend.gainX * p;
-        z += bend.y * CONFIG.bend.gainZ * p;
-
-        // ③ 有机波：两层驻波 + 两层行波，四个方向两两不共面。
-        //    如果都在同一个平面里，波峰会周期性地连成一条直线，
-        //    整条脊柱会在那一瞬间像被拨动的琴弦 —— 那就没有"有机"感了。
-        const amp = CONFIG.wave.amp * p;
-        x += Math.sin(t * 5.1 - w * 2.3) * amp * 0.55;
-        z += Math.cos(t * 4.2 - w * 1.7) * amp * 0.45;
-        x += Math.sin(t * 9.4 + w * 1.1) * amp * 0.17;
-        z += Math.cos(t * 7.3 - w * 0.9) * amp * 0.15;
-
-        // ④ 呼吸：整条脊柱轻微伸缩（±1.2%），静止时也有生命感
-        const y = (t - 0.5) * L * (1 + Math.sin(w * 0.8) * 0.012);
-
-        controlPoints[i].set(x, y, z);
-      }
-
-      /* 这里不调用 updateArcLengths()：下面的取点全部用 getPoint(u) / getTangent(u)，
-         那是按控制点解析计算的（O(1)），不依赖弧长表。
-         一旦改成 getPointAt()（等距取点），就必须每帧重建弧长表，
-         900 个点 × 120 段会很贵 —— 这也是"均匀 u"在这里足够用的原因：
-         脊柱几乎是一条竖直直线，u 均匀 ≈ 弧长均匀。 */
+      return {
+        wrap: wrap,
+        scale: scale,
+        size: size,
+        radius: 0.5 * Math.hypot(size.x, size.y, size.z) * scale,
+      };
     }
-
-
     /* ==========================================================================
-       5. 骨节材质（自定义着色器，无光照）
-       --------------------------------------------------------------------------
-       为什么不用 MeshStandardMaterial：
-         ① 场景里没有灯也没有 HDRI，PBR 材质会黑成剪影；
-         ② 能量骨骼要的是"自发光外壳"，不是"被照亮的塑料"——
-            菲涅尔 + 环向流光 + 脉冲过曝，这三样用 PBR 反而更难调；
-         ③ 每个骨节要独立的 uTint / uPulse，共用一份着色器源码即可
-            （three 按源码缓存 program，22 个材质只编译一次）。
-       uSurge 用同一个 uniform 对象在 22 个材质之间共享：改一次，全体生效。
+       4. 实体网格：修补材质 ————————————————————————————————————————————————————
+       three 的 GLTFLoader 会把 glTF 的默认值原样搬过来，扫描件/魔方因此有几个坑：
+         · 材质没写 baseColorFactor → 全白（名字里其实写着颜色）
+         · 没写 metallicFactor → 按规范是 1.0（全金属），整件模型变成环境的镜子
+         · 贴图里自带的阳光 + 这里的灯光 → 过曝成一片白
+       这里只做"让模型显示正确"的修补：哑光度、环境强度、名字回填、albedo 增益。
+       发光 / 分界亮边 / 溶解这一层不在这里改材质属性，而是在 5.8 节
+       用 onBeforeCompile 往片元着色器里缝进去 —— 原始 PBR 参数一个都不动。
        ========================================================================== */
 
-    const sharedSurge = { value: 0 };
+    function patchSolidMaterial(mat, work) {
+      if (!mat) return;
 
-    const BONE_VERT = /* glsl */ `
-      varying vec3  vNormalV;
-      varying vec3  vViewDir;
-      varying float vAngle;
-      varying float vRadius;
-
-      void main() {
-        vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
-
-        vNormalV = normalize(normalMatrix * normal);
-        vViewDir = normalize(-mvPosition.xyz);
-        // 环平面在 XZ：atan2 就是环上角度，用来画"绕着骨节转的光斑"
-        vAngle   = atan(position.z, position.x);
-        vRadius  = length(position.xz);
-
-        gl_Position = projectionMatrix * mvPosition;
+      // 贴图降采样：less_25mb 内嵌的是 9216² JPEG，直接上传会顶满显存
+      const cv = canvasOf(mat.map);
+      if (cv) {
+        mat.map.image = cv;
+        mat.map.needsUpdate = true;
       }
+
+      if (work.matte) {
+        if ('metalness' in mat) mat.metalness = 0.06;
+        if ('roughness' in mat) mat.roughness = 0.58;
+      }
+      if ('envMapIntensity' in mat) mat.envMapIntensity = 0.45;
+
+      // 材质名回填颜色（近白才回填，避免盖掉作者真给的颜色）
+      if (!mat.map && mat.color) {
+        const hex = NAME_COLORS[String(mat.name || '').toLowerCase()];
+        if (hex !== undefined && mat.color.r > 0.92 && mat.color.g > 0.92 && mat.color.b > 0.92) {
+          mat.color.setHex(hex);
+        }
+      }
+
+      /* 逐件 albedo 增益：扫描件的贴图里自带阳光，再叠上这里的灯就一片白。
+         gain < 1 把 albedo 压下去，污渍和窗洞才读得出来（默认 1 = 不动）。
+         放在颜色回填之后：先定下"原色"，再乘增益；存一份原色，
+         多次调用不会越乘越黑。 */
+      if (mat.color && work.gain && work.gain !== 1) {
+        if (!mat.userData.baseColor) mat.userData.baseColor = mat.color.clone();
+        mat.color.copy(mat.userData.baseColor).multiplyScalar(work.gain);
+      }
+    }
+
+    /* ==========================================================================
+       5. 作品对象 ————————————————————————————————————————————————————————————
+       每件作品一个 group：
+         group
+           └─ spinRoot
+                ├─ wrap / mesh   实体模型（材质里缝了溶解场）
+                └─ Points        化尘（与网格共用同一个 uFront）
+       翻页只改 group.position.x；倾斜 / 摆动只改 spinRoot.rotation。
+       粒子挂在 spinRoot 下，所以化尘后整团星尘依然跟着手转、跟着自转走。
+       ========================================================================== */
+
+    /** 每件作品自己的目标尺寸：全局 targetSize 再乘 WORKS[i].size（体量补偿） */
+    function targetOf(work) {
+      return CONFIG.targetSize * (work.size || 1);
+    }
+
+    function buildWork(work, payload) {
+      const group = new THREE.Group();
+      /* 展台：模型挂在 spinRoot 下，绕"模型中心"旋转。
+         为什么不能直接转 norm.wrap —— wrap 的 position 承担居中偏移，
+         转它会让模型绕着原模型的顶点原点公转（画面上表现为甩出去）。 */
+      const spinRoot = new THREE.Group();
+      group.add(spinRoot);
+
+      const solids = [];
+      const target = targetOf(work);
+      let radius = 0;
+
+      if (work.kind === 'glb') {
+        const norm = normalizeWrapper(payload.scene, target);
+        norm.wrap.traverse(function (o) {
+          if (!o.isMesh) return;
+          o.frustumCulled = false;
+          const mats = Array.isArray(o.material) ? o.material : [o.material];
+          for (let mi = 0; mi < mats.length; mi++) patchSolidMaterial(mats[mi], work);
+          solids.push(o);
+        });
+        spinRoot.add(norm.wrap);
+        radius = norm.radius;
+      } else {
+        /* 图片作品：一片贴图平面，长边对齐 targetSize（与模型同一套体量） */
+        const img = payload.image;
+        const k = target / Math.max(img.width, img.height, 1);
+        const planeW = img.width * k;
+        const planeH = img.height * k;
+
+        const tex = payload.texture;
+        tex.colorSpace = THREE.SRGBColorSpace;   // TextureLoader 默认是空的色彩空间
+        tex.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+
+        const mat = new THREE.MeshBasicMaterial({
+          map: tex,
+          side: THREE.FrontSide,
+        });
+        patchSolidMaterial(mat, work);
+
+        const mesh = new THREE.Mesh(new THREE.PlaneGeometry(planeW, planeH), mat);
+        mesh.frustumCulled = false;
+        spinRoot.add(mesh);
+        solids.push(mesh);
+        radius = 0.5 * Math.hypot(planeW, planeH);
+      }
+
+      const built = {
+        id: work.id,
+        def: work,
+        group: group,
+        spinRoot: spinRoot,
+        solids: solids,
+        colliderR: radius * CONFIG.hover.pad,
+
+        /* 转动的状态（只有 orbit: true 的实体模型会用到）：
+           yaw / pitch 是"当前角"，由自转累加或拖拽直接改写；
+           velYaw / velPitch 只在松手后衰减，用来做惯性。
+           照片这几项永远是 0 —— updateWork 根本不碰它的 rotation。 */
+        orbit: !!work.orbit,
+        yaw: work.rotY || 0,
+        pitch: work.rotX || 0,
+        velYaw: 0,
+        velPitch: 0,
+        dragging: false,
+      };
+
+      /* 欧拉序保持默认的 XYZ（R = Rx·Ry）：俯仰作用在世界 X 上，
+         所以不管已经横转到哪个角度，"往下拖 = 顶面朝镜头低下来"永远一致；
+         换成 YXZ 的话，横转 90° 之后俯仰会变成侧翻，手感是错的。 */
+
+      root.add(group);
+
+      /* 化尘 / 重聚的全部家当（第 5.5–5.12 节）。
+         必须在这里装配：模型已经归一化、挂进 spinRoot —— 几何体可以烘到
+         展台坐标系（粒子的静止位置就是这个坐标系里的顶点）。 */
+      attachMorph(built, work);
+
+      return built;
+    }
+    /* ==========================================================================
+       5.5 模型 ↔ 粒子：共用的空间波场 ————————————————————————————————————————
+       四个阶段首尾相接成一个环（第 5.12 节的 sampleMorph）：
+
+         A 停留 hold      实体模型 / 照片原样停着（仍然自转、仍然可拖、仍然可点）
+         B 消散 dissolve  一道带噪声的空间波扫过表面：网格被裁掉的那一格，
+                          尘就在同一帧、同一位置长出来，而且**贴着表面**
+         C 流场 flow      整件都换成尘皮之后，尘才一起松开 → 被旋度噪声卷成
+                          会自旋、会呼吸的一团星尘
+         D 重聚 assemble  先全部落回表面 → 波从另一侧退回，把实体一格一格焊回来
+
+       整段过渡只有两个数在动，而且职责互不重叠：
+
+         uFront  潮线扫到哪儿了（0 = 完整实体，1.45 = 全部化尘）
+                 —— 网格按它 discard，粒子按它 cull；两边调用的是同一段
+                    morphField()、引用的是同一个 uniform 对象。
+                    所以"实体消失处"与"尘长出处"在空间和时间上都严格重合，
+                    这就是接缝处既没有重影、也没有空档的根本原因。
+         uMorph  尘离表面多远了（0 = 尘皮贴面，1 = 纯星尘）
+                 —— 只进位置插值，绝不参与裁剪，所以它什么时候动都不会在
+                    接缝上留下空档；顺序由第 5.12 节的时间轴保证：
+                    先化尘（morph 0）→ 再松开（morph ↑）→ 先落位（morph ↓）→ 再焊回。
+         uSurge  "活着"的程度（贴面残余流动 / 闪烁的闸门），同样不改变裁剪。
+         uTime   只喂流场的时间项，也不参与裁剪。
+
+       坐标空间：全部在 **spinRoot 局部空间**。
+       装配时把几何体烘进展台坐标（第 5.7 节 bakeToRoot），于是
+       网格的 `position` 与粒子的 `position` 是同一套坐标 —— 场不必再传矩阵。
+       ========================================================================== */
+
+    /* 所有粒子材质共用同一批对象：时间 / 透视比例 / DPR（每次 resize 重算） */
+    const SHARED = {
+      uTime:       { value: 0 },
+      uProjScale:  { value: 600 },
+      uPixelRatio: { value: renderer.getPixelRatio() },
+    };
+
+    /* 场的 uniform 声明：网格材质（onBeforeCompile 注入）与粒子材质共用这份源码 */
+    const GLSL_FIELD_UNIFORMS = /* glsl */ `
+      uniform vec3  uAxis;        // 波推进方向（局部空间，单位向量）
+      uniform vec3  uWaveB;       // 与 uAxis 垂直的两条采样轴（潮线噪声用）
+      uniform vec3  uWaveC;
+      uniform float uAxisMin;     // 沿 uAxis 的包围盒下沿
+      uniform float uAxisInv;     // 1 / 包围盒沿 uAxis 的长度
+      uniform float uWaveFreq;    // 潮线噪声的空间频率
+      uniform float uWaveWobble;  // 潮线被推歪的幅度（0 = 一条直线）
+      uniform float uFront;       // 溶解前沿
+      uniform float uEdge;        // 分界亮边的宽度
+      uniform vec3  uRimColor;    // 分界亮边的颜色
+      uniform float uRimGain;     // 分界亮边的强度
     `;
 
-    const BONE_FRAG = /* glsl */ `
-      uniform vec3  uColLow;    // 底部颜色（冰青）
-      uniform vec3  uColHigh;   // 顶部颜色（紫罗兰）
-      uniform vec3  uColPulse;  // 脉冲颜色（洋红）
-      uniform float uTime;
-      uniform float uTint;      // 0 = 底部 / 1 = 顶部
-      uniform float uPulse;     // 0..1 当前被能量脉冲击中的强度
-      uniform float uSurge;     // 0..1 点击后的整体涌动
-      uniform float uFade;      // 两端渐暗：脊柱的头尾本来就不该和中间一样亮
+    /* 3D Simplex 噪声 + 旋度噪声 —— 与首页（index.html 第 3 节）同一份实现 */
+    const GLSL_NOISE = /* glsl */ `
+      vec3 mod289(vec3 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
+      vec4 mod289(vec4 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
+      vec4 permute(vec4 x) { return mod289(((x * 34.0) + 1.0) * x); }
+      vec4 taylorInvSqrt(vec4 r) { return 1.79284291400159 - 0.85373472095314 * r; }
 
-      varying vec3  vNormalV;
-      varying vec3  vViewDir;
-      varying float vAngle;
-      varying float vRadius;
+      float snoise(vec3 v) {
+        const vec2 C = vec2(1.0 / 6.0, 1.0 / 3.0);
+        const vec4 D = vec4(0.0, 0.5, 1.0, 2.0);
 
-      void main() {
-        vec3 N = normalize(vNormalV);
-        vec3 V = normalize(vViewDir);
+        vec3 i  = floor(v + dot(v, C.yyy));
+        vec3 x0 = v - i + dot(i, C.xxx);
 
-        // 菲涅尔：正面暗、掠射角亮 —— 看着像一层通电的外壳
-        float fres = 1.0 - clamp(dot(N, V), 0.0, 1.0);
-        float rim  = pow(fres, 2.1);
+        vec3 g = step(x0.yzx, x0.xyz);
+        vec3 l = 1.0 - g;
+        vec3 i1 = min(g.xyz, l.zxy);
+        vec3 i2 = max(g.xyz, l.zxy);
 
-        // 环向光斑：8 个亮节绕环缓慢旋转，'能量在骨节里流动'的主要读数
-        float spin = 0.5 + 0.5 * sin(vAngle * 8.0 - uTime * 2.6);
-        // 细密扫描线：给表面一点 CRT 质感，幅度很小，只为破掉塑料感
-        float scan = 0.5 + 0.5 * sin(vRadius * 42.0 - uTime * 7.0);
+        vec3 x1 = x0 - i1 + C.xxx;
+        vec3 x2 = x0 - i2 + C.yyy;
+        vec3 x3 = x0 - D.yyy;
 
-        vec3 base = mix(uColLow, uColHigh, clamp(uTint, 0.0, 1.0));
-        // 亮度刻意压在 1 以下：超过 1 的部分会先被 ACES 压平、再被 Bloom 晕开，
-        // 骨节的结构（内环、外刺）就全糊成一根白管子了
-        vec3 col  = base * (0.13 + 0.85 * rim + 0.18 * spin + 0.05 * scan);
+        i = mod289(i);
+        vec4 p = permute(permute(permute(
+                   i.z + vec4(0.0, i1.z, i2.z, 1.0))
+                 + i.y + vec4(0.0, i1.y, i2.y, 1.0))
+                 + i.x + vec4(0.0, i1.x, i2.x, 1.0));
 
-        // 能量脉冲扫过：只有被扫中的那一节允许过曝，交给 Bloom 晕成一团光
-        col += uColPulse * uPulse * 0.62 * (0.45 + 0.55 * spin);
+        float n_ = 0.142857142857;
+        vec3 ns = n_ * D.wyz - D.xzx;
 
-        // 点击涌动：整体提亮（1.0 → 1.45）
-        col *= 1.0 + uSurge * 0.45;
+        vec4 j = p - 49.0 * floor(p * ns.z * ns.z);
 
-        // 两端渐暗：否则最底下那几节会和泛光一起烧成一团白雾
-        col *= uFade;
+        vec4 x_ = floor(j * ns.z);
+        vec4 y_ = floor(j - 7.0 * x_);
 
-        gl_FragColor = vec4(col, 1.0);
-      }
-    `;
+        vec4 x = x_ * ns.x + ns.yyyy;
+        vec4 y = y_ * ns.x + ns.yyyy;
+        vec4 h = 1.0 - abs(x) - abs(y);
 
-    /* —— 实例化骨节 ——
-       位置/朝向每帧由曲线算（见第 7 节），这里只负责把东西建出来。 */
-    const vertebraGeo = buildVertebraGeometry();
-    const BONE_COUNT  = CONFIG.spine.bones;
-    const bones = [];
+        vec4 b0 = vec4(x.xy, y.xy);
+        vec4 b1 = vec4(x.zw, y.zw);
 
-    for (let i = 0; i < BONE_COUNT; i++) {
-      const t = i / (BONE_COUNT - 1);
+        vec4 s0 = floor(b0) * 2.0 + 1.0;
+        vec4 s1 = floor(b1) * 2.0 + 1.0;
+        vec4 sh = -step(h, vec4(0.0));
 
-      const mat = new THREE.ShaderMaterial({
-        vertexShader:   BONE_VERT,
-        fragmentShader: BONE_FRAG,
-        uniforms: {
-          uColLow:   { value: new THREE.Color(CONFIG.colors.cyan) },
-          uColHigh:  { value: new THREE.Color(CONFIG.colors.violet) },
-          uColPulse: { value: new THREE.Color(CONFIG.colors.magenta) },
-          uTime:     { value: 0 },
-          uTint:     { value: t },
-          uPulse:    { value: 0 },
-          uSurge:    sharedSurge,
-          // 两端渐暗（0.55 → 1.0 → 0.55）
-          uFade:     { value: 0.55 + 0.45 * Math.sin(t * Math.PI) },
-        },
-      });
+        vec4 a0 = b0.xzyw + s0.xzyw * sh.xxyy;
+        vec4 a1 = b1.xzyw + s1.xzyw * sh.zzww;
 
-      const mesh = new THREE.Mesh(vertebraGeo, mat);
-      // 中间粗、两端细：像一具真骨架的胸椎段（比例差太大就成糖葫芦了）
-      mesh.scale.setScalar(0.86 + 0.36 * Math.sin(t * Math.PI));
+        vec3 p0 = vec3(a0.xy, h.x);
+        vec3 p1 = vec3(a0.zw, h.y);
+        vec3 p2 = vec3(a1.xy, h.z);
+        vec3 p3 = vec3(a1.zw, h.w);
 
-      root.add(mesh);
-      bones.push({ mesh, mat, t });
-    }
+        vec4 norm = taylorInvSqrt(vec4(dot(p0, p0), dot(p1, p1), dot(p2, p2), dot(p3, p3)));
+        p0 *= norm.x; p1 *= norm.y; p2 *= norm.z; p3 *= norm.w;
 
-    /* ==========================================================================
-       6. 能量髓：沿曲线螺旋缠绕的发光点
-       --------------------------------------------------------------------------
-       骨节之间如果什么都不连，读起来就是一叠飘着的圈；
-       这条"神经束"负责把 22 节串成一条连续的脊椎。
-       实现上不用 TubeGeometry（每帧重建顶点太贵），而是用点：
-         · 900 个加法混合的点，位置每帧从曲线重新采样
-         · 每点自带固定相位 → 天然形成螺旋缠绕（DNA 那种交错感）
-         · 沿 t 方向还有一道流动亮度 → 能量从尾端涌向顶端
-       点的位置每帧全量重写（900 × 3 个 float），比重建几何省得多。
-       ========================================================================== */
-
-    const CORD_COUNT = CONFIG.cord.count;
-    const cordPhase  = new Float32Array(CORD_COUNT);  // 缠绕相位（固定）
-    const cordRand   = new Float32Array(CORD_COUNT);  // 尺寸/亮度随机（固定）
-    const cordT      = new Float32Array(CORD_COUNT);  // 曲线参数（固定）
-    const cordR      = new Float32Array(CORD_COUNT);  // 离轴的半径系数（固定）
-
-    for (let i = 0; i < CORD_COUNT; i++) {
-      const t = i / (CORD_COUNT - 1);
-      cordT[i]     = t;
-      cordPhase[i] = t * Math.PI * 2 * CONFIG.cord.turns + Math.random() * 1.2;
-      cordRand[i]  = Math.random();
-      // 半径带一点随机，缠绕才不像一根标准的弹簧
-      cordR[i]     = 0.45 + Math.random() * 0.85;
-    }
-
-    const cordPositions = new Float32Array(CORD_COUNT * 3);
-    const cordGeo = new THREE.BufferGeometry();
-    cordGeo.setAttribute('position', new THREE.BufferAttribute(cordPositions, 3));
-    cordGeo.setAttribute('aT',    new THREE.BufferAttribute(cordT, 1));
-    cordGeo.setAttribute('aRand', new THREE.BufferAttribute(cordRand, 1));
-
-
-    const CORD_VERT = /* glsl */ `
-      attribute float aT;
-      attribute float aRand;
-
-      uniform float uTime;
-      uniform float uSize;       // 世界尺寸
-      uniform float uProjScale;  // 世界尺寸 → 像素 的换算系数（含 dpr）
-      uniform float uSurge;
-
-      varying float vT;
-      varying float vGlow;
-
-      void main() {
-        vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
-        gl_Position = projectionMatrix * mvPosition;
-
-        // 透视点径：世界尺寸 → 像素；上限 24px，近处才不会糊成一团
-        float size = uSize * uProjScale * (0.45 + 0.85 * aRand) / max(0.6, -mvPosition.z);
-        gl_PointSize = clamp(size, 1.0, 24.0);
-
-        vT = aT;
-        // 沿脊柱向上流动的亮度波：速度远快于骨节脉冲，读作"能量在跑"
-        float flow = 0.5 + 0.5 * sin(aT * 42.0 - uTime * 5.6 + aRand * 6.2831);
-        vGlow = mix(0.28, 1.0, flow) * (1.0 + uSurge * 0.9);
-      }
-    `;
-
-    const CORD_FRAG = /* glsl */ `
-      uniform vec3 uColLow;
-      uniform vec3 uColHigh;
-      uniform vec3 uColWhite;
-
-      varying float vT;
-      varying float vGlow;
-
-      void main() {
-        // 圆形软点：中心白热、边缘淡出。不裁的话加法混合会显示成一个个方块
-        vec2 uv = gl_PointCoord - 0.5;
-        float d = length(uv) * 2.0;        // 0 = 圆心 / 1 = 边缘
-        if (d > 1.0) discard;
-
-        float core = pow(1.0 - d, 2.2);
-        float hot  = pow(1.0 - d, 8.0);
-
-        vec3 col = mix(uColLow, uColHigh, vT);
-        // 几百个点在轴线上层层叠加，单点必须很暗：
-        // 叠起来才是一条发亮的髓，而不是一根白塑料管
-        col  = col * (0.14 + 0.62 * core) * vGlow;
-        col += uColWhite * hot * 0.24;     // 白热内核（压低，别让髓盖过骨节）
-
-        gl_FragColor = vec4(col, core * 0.75);
-      }
-    `;
-
-    const cordMaterial = new THREE.ShaderMaterial({
-      vertexShader:   CORD_VERT,
-      fragmentShader: CORD_FRAG,
-      uniforms: {
-        uColLow:   { value: new THREE.Color(CONFIG.colors.cyan) },
-        uColHigh:  { value: new THREE.Color(CONFIG.colors.violet) },
-        uColWhite: { value: new THREE.Color(CONFIG.colors.white) },
-        uTime:     { value: 0 },
-        uSize:     { value: CONFIG.cord.size },
-        uProjScale:{ value: 1000 },
-        uSurge:    sharedSurge,
-      },
-      transparent: true,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,     // 加法混合的亮点不能写深度，否则后面的点会被挡掉
-      depthTest: true,
-    });
-
-    const cord = new THREE.Points(cordGeo, cordMaterial);
-    // 点云每帧整体移动，逐帧算包围球不如直接关掉剔除
-    cord.frustumCulled = false;
-    root.add(cord);
-
-    /* ==========================================================================
-       7. 每帧摆位：骨节 + 能量髓
-       ========================================================================== */
-
-    const tmpPoint   = new THREE.Vector3();
-    const tmpTangent = new THREE.Vector3();
-    const tmpQuat    = new THREE.Quaternion();
-    const tmpRoll    = new THREE.Quaternion();
-    const tmpSide    = new THREE.Vector3();
-    const tmpBasis   = new THREE.Vector3();
-
-    /**
-     * 把骨节摆到曲线上
-     * @param {number} time 秒
-     * @param {number} energy 0..1 涌动强度（影响脉冲亮度）
-     */
-    function placeBones(time, energy) {
-      for (let i = 0; i < bones.length; i++) {
-        const bone = bones[i];
-        const t = bone.t;
-
-        // ① 位置
-        spineCurve.getPoint(t, tmpPoint);
-        bone.mesh.position.copy(tmpPoint);
-
-        // ② 朝向：局部 +Y 对齐曲线切向
-        spineCurve.getTangent(t, tmpTangent).normalize();
-        tmpQuat.setFromUnitVectors(UP, tmpTangent);
-
-        // ③ 自转：沿脊柱递增的螺旋 + 一层缓慢摆动。
-        //    四根外刺若永远朝同一侧，22 节会像同一个模子里刻出来的。
-        const roll = t * 2.4 + Math.sin(time * 0.55 + t * 3.4) * 0.32;
-        tmpRoll.setFromAxisAngle(UP, roll);  // 局部 Y 就是切向 → 绕自身轴旋转
-        bone.mesh.quaternion.copy(tmpQuat).multiply(tmpRoll);
-
-        // ④ 能量脉冲：一道亮带从尾端扫向头顶。
-        //    正弦取 8 次方 → 波峰很窄，扫过去是"一道电流"而不是整片发亮。
-        const phase = (t - time * 0.32) * Math.PI * 2;
-        const pulse = Math.pow(0.5 + 0.5 * Math.sin(phase), 8);
-
-        bone.mat.uniforms.uTime.value  = time;
-        bone.mat.uniforms.uPulse.value = pulse * (0.75 + energy * 0.9);
-      }
-    }
-
-    /**
-     * 重算能量髓的 900 个点：沿曲线取点，再按固定相位在垂直平面上绕出去
-     * @param {number} time 秒
-     */
-    function placeCord(time) {
-      for (let i = 0; i < CORD_COUNT; i++) {
-        const t = cordT[i];
-
-        spineCurve.getPoint(t, tmpPoint);
-        spineCurve.getTangent(t, tmpTangent).normalize();
-
-        // 以切向为轴构造两个正交基向量（切向 × UP 再叉乘回去）
-        tmpSide.crossVectors(tmpTangent, UP);
-        if (tmpSide.lengthSq() < 1e-8) tmpSide.set(1, 0, 0);  // 切向与 UP 共线的兜底
-        tmpSide.normalize();
-        tmpBasis.crossVectors(tmpTangent, tmpSide).normalize();
-
-        const a = cordPhase[i];
-        const r = CONFIG.cord.radius * cordR[i];
-        const cx = Math.cos(a) * r;
-        const cy = Math.sin(a) * r;
-
-        const o = i * 3;
-        cordPositions[o]     = tmpPoint.x + tmpSide.x * cx + tmpBasis.x * cy;
-        cordPositions[o + 1] = tmpPoint.y + tmpSide.y * cx + tmpBasis.y * cy;
-        cordPositions[o + 2] = tmpPoint.z + tmpSide.z * cx + tmpBasis.z * cy;
+        vec4 m = max(0.6 - vec4(dot(x0, x0), dot(x1, x1), dot(x2, x2), dot(x3, x3)), 0.0);
+        m = m * m;
+        return 42.0 * dot(m * m, vec4(dot(p0, x0), dot(p1, x1), dot(p2, x2), dot(p3, x3)));
       }
 
-      cordGeo.attributes.position.needsUpdate = true;
-      cordMaterial.uniforms.uTime.value = time;
-    }
-
-
-    /* ==========================================================================
-       8. 鼠标 → 弯曲（阻尼弹簧）
-       --------------------------------------------------------------------------
-       直接把鼠标位置乘个系数当形变会"太听话"：指针一停，曲线立刻僵死。
-       这里用二阶阻尼弹簧去追目标值：
-         · 弹簧天生会过冲 → 手停下来以后脊柱还在荡，这就是"物理感"的来源
-         · 阻尼取临界阻尼的 0.65 倍左右，荡两三下收住，不会晃成钟摆
-       时间步长全部按 dt 缩放，120Hz / 60Hz 屏手感一致；
-       dt 在 animate() 里钳到 1/30 秒，切走标签页再回来也不会把弹簧炸飞。
-       ========================================================================== */
-
-    const clock = new THREE.Clock();
-
-    const pointer = new THREE.Vector2(0, 0);   // 目标值（-1..1）
-    const bendPos = new THREE.Vector2(0, 0);   // 当前位移（喂给 updateSpine）
-    const bendVel = new THREE.Vector2(0, 0);   // 当前速度
-
-    let lastPointerAt = 0;   // 上次真实移动的时刻（秒）
-    let hasPointer = false;  // 用户是否已经动过鼠标 / 手指
-
-    /** 归一化指针：屏幕中心 = (0, 0)，四边 = ±1 */
-    function setPointerFromEvent(ev) {
-      pointer.set(
-        (ev.clientX / window.innerWidth) * 2 - 1,
-        (ev.clientY / window.innerHeight) * 2 - 1
-      );
-      hasPointer = true;
-      lastPointerAt = clock.getElapsedTime();
-    }
-
-    window.addEventListener('pointermove', setPointerFromEvent, { passive: true });
-    window.addEventListener('pointerdown', setPointerFromEvent, { passive: true });
-
-    /**
-     * 推进弹簧
-     * @param {number} dt 秒（已钳位）
-     * @param {number} time 秒
-     */
-    function updateBend(dt, time) {
-      // 空闲 2.5 秒后，目标点沿李萨如曲线自己游走：
-      // 画面永远不会"冻住"，但也绝不会抢走用户的控制权
-      if (!hasPointer || time - lastPointerAt > 2.5) {
-        const k = REDUCED ? 0.35 : 1;
-        pointer.set(
-          Math.sin(time * 0.31) * 0.55 * k,
-          Math.cos(time * 0.23) * 0.45 * k
+      // 三个错开坐标的噪声组成向量场 F(p)，再对 F 求旋度就得到无散度的流场
+      vec3 snoiseVec3(vec3 p) {
+        return vec3(
+          snoise(p),
+          snoise(p + vec3(137.31, 251.77, 419.13)),
+          snoise(p + vec3(611.51, 83.27, 947.39))
         );
       }
 
-      // 半隐式欧拉：先积速度、再积位置。比显式欧拉稳定得多，
-      // 刚度开到 34 也不会发散（显式欧拉在这个刚度下会抖）
-      bendVel.x += ((pointer.x - bendPos.x) * CONFIG.bend.stiff - bendVel.x * CONFIG.bend.damp) * dt;
-      bendVel.y += ((pointer.y - bendPos.y) * CONFIG.bend.stiff - bendVel.y * CONFIG.bend.damp) * dt;
+      /* curl(F) = ∇×F（有限差分）。旋度场天然无散度，粒子永远不会被吸进某一点，
+         只会沿等值线翻卷、扩散、回流 —— 烟雾 / 星尘的运动学来源。 */
+      vec3 curlNoise(vec3 p) {
+        const float e = 0.16;
+        vec3 dx = vec3(e, 0.0, 0.0);
+        vec3 dy = vec3(0.0, e, 0.0);
+        vec3 dz = vec3(0.0, 0.0, e);
 
-      bendPos.x += bendVel.x * dt;
-      bendPos.y += bendVel.y * dt;
+        vec3 px0 = snoiseVec3(p - dx), px1 = snoiseVec3(p + dx);
+        vec3 py0 = snoiseVec3(p - dy), py1 = snoiseVec3(p + dy);
+        vec3 pz0 = snoiseVec3(p - dz), pz1 = snoiseVec3(p + dz);
+
+        float cx = (py1.z - py0.z) - (pz1.y - pz0.y);
+        float cy = (pz1.x - pz0.x) - (px1.z - px0.z);
+        float cz = (px1.y - px0.y) - (py1.x - px0.x);
+
+        return vec3(cx, cy, cz) / (2.0 * e);
+      }
+
+      vec3 rotateY(vec3 p, float a) {
+        float c = cos(a), s = sin(a);
+        return vec3(c * p.x + s * p.z, p.y, -s * p.x + c * p.z);
+      }
+    `;
+
+    /* 溶解场本身：网格的片元着色与粒子的顶点着色调用的是**同一个函数** */
+    const GLSL_FIELD = /* glsl */ `
+      float hash21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123); }
+
+      float vnoise(vec2 p) {
+        vec2 i = floor(p);
+        vec2 f = fract(p);
+        vec2 u = f * f * (3.0 - 2.0 * f);
+        return mix(mix(hash21(i), hash21(i + vec2(1.0, 0.0)), u.x),
+                   mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), u.x), u.y);
+      }
+
+      /* 0 = 波还没到（完整实体），1 = 波已经完全过去（全部化尘）
+         沿 uAxis 的线性推进 + 两层噪声把潮线推歪：
+         扫过去的不是一条直线，是一道会起伏、会碎开的潮。 */
+      float morphField(vec3 p) {
+        float a = (dot(p, uAxis) - uAxisMin) * uAxisInv;
+        vec2 q = vec2(dot(p, uWaveB), dot(p, uWaveC)) * uWaveFreq;
+        float wob = vnoise(q) - 0.5;
+        float grain = vnoise(q * 2.6 + 13.7) - 0.5;
+        return clamp(a + wob * uWaveWobble + grain * 0.14, 0.0, 1.0);
+      }
+    `;
+
+    /* ==========================================================================
+       5.6 每件作品的 uniform / 场拟合 ————————————————————————————————————————
+       网格材质与粒子材质引用的是同一批 uniform 对象（见 5.8 / 5.10），
+       所以只要改 uFront 这一个数，网格的裁剪边界和粒子的出生边界必然同步。
+       ========================================================================== */
+
+    function makeMorphUniforms(work) {
+      const accent = new THREE.Color(CONFIG.morph.particleColor || work.accent);
+      const light = accent.clone().lerp(new THREE.Color(0xffffff), 0.55);
+      /* 分界亮边用"提亮后的 accent"而不是原色：原色的饱和度太高，
+         铺在朝上 / 朝下的平面（与波轴垂直）上会像刷了一层漆，而不是发光。 */
+      const rim = accent.clone().lerp(new THREE.Color(0xffffff), 0.72);
+
+      return {
+        /* —— 空间波：网格与粒子共享 —— */
+        uFront:      { value: 0 },
+        uAxis:       { value: new THREE.Vector3(0, 1, 0) },
+        uWaveB:      { value: new THREE.Vector3(1, 0, 0) },
+        uWaveC:      { value: new THREE.Vector3(0, 0, 1) },
+        uAxisMin:    { value: 0 },
+        uAxisInv:    { value: 1 },
+        uWaveFreq:   { value: CONFIG.morph.waveNoise },
+        uWaveWobble: { value: CONFIG.morph.waveWobble },
+        uEdge:       { value: CONFIG.morph.edgeWidth },
+        uRimColor:   { value: rim },
+        uRimGain:    { value: CONFIG.morph.rimGain },
+
+        /* —— 粒子形态 ——
+           与 uFront 分工严格分开的两个数（首页 uTransition / uSurge 同款）：
+             uMorph  0 = 尘皮贴着表面（只在网格已经被剥掉的那一格里）
+                     1 = 完全化开成星尘
+             uSurge  "活着"的程度：贴面残余流动 / 闪烁的总闸门 */
+        uMorph:      { value: 0 },
+        uSurge:      { value: 0 },
+        uSeam:       { value: CONFIG.morph.seamWidth },
+        uStagger:    { value: CONFIG.morph.stagger },
+        uCurlFreq:   { value: CONFIG.morph.curlFrequency },
+        uCurlAmp:    { value: CONFIG.morph.curlAmplitude },
+        uCurlIdle:   { value: CONFIG.morph.curlIdle },
+        uSpin:       { value: CONFIG.morph.flowSpin },
+        uLift:       { value: CONFIG.morph.flowLift },
+        uNebulaR:    { value: 1 },
+
+        /* —— 外观 —— */
+        uColor:      { value: accent },
+        uColor2:     { value: light },
+        uSize:       { value: CONFIG.morph.particleSize },
+        uSizeMax:    { value: CONFIG.morph.particleSizeMax },
+        uAlpha:      { value: CONFIG.morph.particleAlpha },
+        uBright:     { value: 1 },
+
+        /* —— 与所有粒子材质共享的那三个对象 —— */
+        uTime:       SHARED.uTime,
+        uProjScale:  SHARED.uProjScale,
+        uPixelRatio: SHARED.uPixelRatio,
+      };
+    }
+
+    /**
+     * 把"波往哪个方向推、从哪儿开始、潮线多密"写进 uniform
+     * @param {object} u 5.6 的 uniform 表
+     * @param {THREE.Box3} box 模型在 spinRoot 空间里的包围盒
+     * @param {number} radius 半对角（潮线频率按它归一：体量不同的作品潮纹粗细一致）
+     */
+    function fitField(u, box, radius) {
+      const cfg = CONFIG.morph.waveAxis;
+      const axis = new THREE.Vector3(cfg[0], cfg[1], cfg[2]);
+      if (axis.lengthSq() < 1e-8) axis.set(0, 1, 0);
+      axis.normalize();
+
+      /* 与推进轴垂直的一组基：潮线的噪声在这个截面上取，
+         轴换方向（比如改成左右扫）不用改任何着色器代码。 */
+      const helper = Math.abs(axis.y) > 0.9
+        ? new THREE.Vector3(1, 0, 0)
+        : new THREE.Vector3(0, 1, 0);
+      const B = new THREE.Vector3().crossVectors(helper, axis).normalize();
+      const C = new THREE.Vector3().crossVectors(axis, B).normalize();
+
+      const a1 = box.min.dot(axis);
+      const a2 = box.max.dot(axis);
+      const lo = Math.min(a1, a2);
+      const hi = Math.max(a1, a2);
+      const len = Math.max(hi - lo, 1e-4);
+
+      /* 两端各让 4%：前沿从"还没碰到模型"开始推，扫到"完全越过"才结束。
+         这样 uFront = 0 时整件模型 100% 实心，uFront ≥ 1 时 100% 化尘。 */
+      u.uAxis.value.copy(axis);
+      u.uWaveB.value.copy(B);
+      u.uWaveC.value.copy(C);
+      u.uAxisMin.value = lo - len * 0.04;
+      u.uAxisInv.value = 1 / (len * 1.08);
+      u.uWaveFreq.value = CONFIG.morph.waveNoise / Math.max(radius, 0.2);
     }
 
     /* ==========================================================================
-       9. 点击 → 能量涌动（surge）
-       --------------------------------------------------------------------------
-       surge 是一个 0..1 的标量：按下瞬间加上去，然后按时间线性回落。
-       它同时驱动三处，缺一处就会像"调错了曝光"：
-         ① 骨节整体提亮（uSurge）
-         ② 能量髓的点变亮（同一个 uniform 对象）
-         ③ Bloom 强度上调
+       5.7 烘焙：把几何体搬到展台坐标系 ————————————————————————————————————————
+       为什么必须烘：
+         GLB 里每个 mesh 都有自己的 position / scale，`position` 属性并不是
+         spinRoot 坐标。溶解场要用"模型的一个共同坐标系"，粒子又必须和网格
+         共用同一套坐标 —— 最省事、也最不会出错的办法就是把这一层变换
+         一次性乘进几何体（等价于给每个 mesh 做 applyMatrix4 后归零）。
+
+       烘完以后：
+         · 网格顶点着色里的 `position` 就是 spinRoot 坐标 → 场不需要传矩阵
+         · 采样出来的粒子坐标天然和网格对齐 → 接缝必然重合
        ========================================================================== */
 
-    let surge = 0;
+    function bakeToRoot(rootObj) {
+      rootObj.updateMatrixWorld(true);
 
-    function triggerSurge() {
-      surge = Math.min(1, surge + 0.8);
+      const inv = new THREE.Matrix4().copy(rootObj.matrixWorld).invert();
+      const rel = new THREE.Matrix4();
+      const baked = new Set();
+
+      rootObj.traverse(function (o) {
+        if (o === rootObj) return;
+
+        /* 1) 有几何体的：把"根空间里的世界变换"一次性乘进顶点 */
+        if (o.isMesh && o.geometry) {
+          let geo = o.geometry;
+          // 两个 mesh 共用同一份几何体时，后一个必须克隆 —— 否则会被乘两次
+          if (baked.has(geo)) {
+            geo = geo.clone();
+            o.geometry = geo;
+          }
+          baked.add(geo);
+
+          rel.multiplyMatrices(inv, o.matrixWorld);
+          geo.applyMatrix4(rel);
+          geo.computeBoundingBox();
+          geo.computeBoundingSphere();
+        }
+
+        /* 2) 每一层节点（mesh / Group / 中间包装）的变换都必须归零。
+           几何体已经烘过了，这里再留着 scale+position 就等于乘两遍：
+           GLB 里 scene → 若干 Group → mesh 的层级尤其致命 ——
+           模型会缩一圈、位置也偏（wrap 的居中偏移被重复叠加）。 */
+        o.position.set(0, 0, 0);
+        o.quaternion.identity();
+        o.scale.set(1, 1, 1);
+        o.matrixAutoUpdate = true;
+        o.updateMatrix();
+      });
+
+      rootObj.updateMatrixWorld(true);
     }
 
-    window.addEventListener('pointerdown', triggerSurge, { passive: true });
-
     /* ==========================================================================
-       10. 后期处理链
-       RenderPass → UnrealBloomPass（泛光）→ Grade（暗角/颗粒）→ OutputPass
-       --------------------------------------------------------------------------
-       和首页同一条链，参数按"自发光几何"重调：
-         · threshold 0.16 比首页低得多 —— 骨节主体本来就在 0.6~1.2 亮度区间，
-           门槛太高就只剩最亮的那几个点起晕，能量感会断掉
-         · strength 1.05 起步，涌动时再乘 1.9
-         · Grade 只做很轻的暗角 + 随亮度调制的颗粒（固定振幅会把黑底抬灰）
+       5.8 网格材质接入溶解场 ——————————————————————————————————————————————————
+       不新建材质：直接在模型原本的 MeshStandardMaterial / MeshBasicMaterial
+       里缝进两行 ——
+         · 片元：mf = morphField(vMorphPos); if (mf < uFront) discard;
+         · 分界亮边：mf 刚越过 uFront 的那一窄条染上 accent 色 + 自发光
+
+       注入点是 <map_fragment> 之后：贴图、顶点色、PBR、环境反射、灯光响应
+       全部照旧，所以"实体"始终还是那个实体 —— 只是它正被一道潮吃掉。
        ========================================================================== */
 
-    const composer = new EffectComposer(renderer);
-    composer.addPass(new RenderPass(scene, camera));
+    function attachDissolve(mat, u) {
+      if (!mat || mat.userData.worksDissolve) return;
+      mat.userData.worksDissolve = true;
 
-    const bloomPass = new UnrealBloomPass(
-      new THREE.Vector2(window.innerWidth, window.innerHeight),
-      CONFIG.bloom.strength,
-      CONFIG.bloom.radius,
-      CONFIG.bloom.threshold
-    );
-    composer.addPass(bloomPass);
+      mat.onBeforeCompile = function (shader) {
+        /* 引用的就是 makeMorphUniforms() 里那几个对象 —— 同一个 uFront，
+           网格与粒子在物理上不可能错开一帧。 */
+        shader.uniforms.uFront = u.uFront;
+        shader.uniforms.uAxis = u.uAxis;
+        shader.uniforms.uWaveB = u.uWaveB;
+        shader.uniforms.uWaveC = u.uWaveC;
+        shader.uniforms.uAxisMin = u.uAxisMin;
+        shader.uniforms.uAxisInv = u.uAxisInv;
+        shader.uniforms.uWaveFreq = u.uWaveFreq;
+        shader.uniforms.uWaveWobble = u.uWaveWobble;
+        shader.uniforms.uEdge = u.uEdge;
+        shader.uniforms.uRimColor = u.uRimColor;
+        shader.uniforms.uRimGain = u.uRimGain;
 
-    const GradeShader = {
-      uniforms: {
-        tDiffuse: { value: null },
-        uTime:    { value: 0 },
-        uGrain:   { value: 0.028 },
-      },
-      vertexShader: /* glsl */ `
+        /* 顶点：把"展台坐标"递给片元（几何体已烘到该坐标系，见 5.7） */
+        shader.vertexShader = 'varying vec3 vMorphPos;\n' + shader.vertexShader;
+        shader.vertexShader = shader.vertexShader.replace(
+          '#include <begin_vertex>',
+          '#include <begin_vertex>\n  vMorphPos = position;'
+        );
+
+        /* 片元：场的函数 + uniform 声明放在最前面（GLSL 全局作用域，顺序无所谓） */
+        shader.fragmentShader =
+          'varying vec3 vMorphPos;\n' +
+          GLSL_FIELD_UNIFORMS + '\n' + GLSL_FIELD + '\n' +
+          shader.fragmentShader;
+
+        shader.fragmentShader = shader.fragmentShader.replace(
+          '#include <map_fragment>',
+          [
+            '#include <map_fragment>',
+            'float mf = morphField(vMorphPos);',
+            'if (mf < uFront) discard;',   /* ← 消化：场值落在前沿后面的片元直接不要 */
+            /* 分界亮边：只在"潮正扫到一半"时存在（uFront ∈ (0,1)），
+               停留阶段（uFront = 0）与全化尘（uFront ≥ 1）时它自己归零，
+               不会在完整模型上留一圈脏边 */
+            'float mEdge = (1.0 - clamp((mf - uFront) / max(uEdge, 1e-4), 0.0, 1.0))',
+            '  * smoothstep(0.0, 0.01, uFront) * (1.0 - smoothstep(0.985, 1.0, uFront));',
+            'mEdge = pow(mEdge, 1.6);',
+            'diffuseColor.rgb += uRimColor * (mEdge * uRimGain * 0.35);',
+          ].join('\n')
+        );
+
+        /* 标准材质还有自发光通道 → 亮边真的在发光；基本材质（照片）没有这一段，
+           上面那行加在 diffuseColor 上已经够了（basic 的 outgoingLight 就是它）。 */
+        if (shader.fragmentShader.indexOf('#include <emissivemap_fragment>') !== -1) {
+          shader.fragmentShader = shader.fragmentShader.replace(
+            '#include <emissivemap_fragment>',
+            '#include <emissivemap_fragment>\n  totalEmissiveRadiance += uRimColor * (mEdge * uRimGain);'
+          );
+        }
+      };
+
+      /* 所有作品共用同一份注入源码 → 三件模型只编一份程序 */
+      mat.customProgramCacheKey = function () { return 'works-morph-dissolve'; };
+      mat.needsUpdate = true;
+    }
+
+    /* ==========================================================================
+       5.9 表面采样：静止坐标 / 流场目标坐标 / 随机相位 ————————————————————————
+       · 模型：MeshSurfaceSampler 按三角面面积加权采样（三点插值 → 面内均匀），
+              多块网格之间再按总面积分摊粒子数：细节密的零件不会被稀释。
+       · 照片：抖动网格 + 逐点 UV → 粒子自带原图颜色（片元里直接采样贴图）。
+       所有坐标都在 spinRoot 空间（与 5.7 烘好的网格严格一致）。
+       ========================================================================== */
+
+    /* 三个均匀分布相加 ≈ 正态：比 Box-Muller 便宜，够用 */
+    function gauss() {
+      return (Math.random() + Math.random() + Math.random() - 1.5) * 1.2;
+    }
+
+    /**
+     * 星尘目标形态：三条差速旋臂 + 少量团簇，压扁成一个盘。
+     * 预计算成一张表（而不是每帧在 GPU 里算）→ 顶点着色器里只剩一次 mix，
+     * 目标点本身是稳定的，粒子才"聚得回来"；流动感交给旋度场去搅。
+     * @returns {Float32Array} count * 3
+     */
+    function makeNebula(count, radius) {
+      const out = new Float32Array(count * 3);
+      const ARMS = 3;
+      const TWIST = 2.1;   // 旋臂总共绕几圈
+      const FLAT = 0.24;   // 盘厚 / 半径
+
+      const clumps = [];
+      for (let c = 0; c < 5; c++) {
+        const a = Math.random() * Math.PI * 2;
+        const r = radius * (0.30 + Math.random() * 0.50);
+        clumps.push(new THREE.Vector3(
+          Math.cos(a) * r,
+          (Math.random() - 0.5) * radius * 0.30,
+          Math.sin(a) * r
+        ));
+      }
+
+      for (let i = 0; i < count * 3; i += 3) {
+        let x, y, z;
+
+        if (Math.random() < 0.22) {
+          /* 22% 落进团簇：一撮一撮的亮星 —— 收拢时才不是均匀的一坨 */
+          const c = clumps[(Math.random() * clumps.length) | 0];
+          x = c.x + gauss() * radius * 0.16;
+          y = c.y + gauss() * radius * 0.07;
+          z = c.z + gauss() * radius * 0.16;
+        } else {
+          /* 其余落在旋臂上：越往外转过的角度越大，自然拉出丝 */
+          const t = Math.pow(Math.random(), 0.6);
+          const r = radius * (0.14 + 0.86 * t);
+          const arm = (((Math.random() * ARMS) | 0) / ARMS) * Math.PI * 2;
+          const phi = arm + t * TWIST * Math.PI * 2 + gauss() * (0.26 + 0.42 * t);
+          x = Math.cos(phi) * r;
+          z = Math.sin(phi) * r;
+          y = gauss() * radius * FLAT * (1.0 - 0.45 * t);
+        }
+
+        out[i] = x;
+        out[i + 1] = y;
+        out[i + 2] = z;
+      }
+
+      return out;
+    }
+
+    /* 照片：抖动网格铺满整个平面（比纯随机更均匀，越界不会留空） */
+    function samplePlane(cloud, box) {
+      const w = Math.max(box.max.x - box.min.x, 1e-3);
+      const h = Math.max(box.max.y - box.min.y, 1e-3);
+      const z = (box.min.z + box.max.z) * 0.5;
+
+      const cols = Math.max(1, Math.round(Math.sqrt(cloud.count * (w / h))));
+      const rows = Math.max(1, Math.ceil(cloud.count / cols));
+
+      let i = 0;
+      for (let r = 0; r < rows && i < cloud.count; r++) {
+        for (let c = 0; c < cols && i < cloud.count; c++) {
+          const u = (c + Math.random()) / cols;
+          const v = (r + Math.random()) / rows;
+
+          cloud.positions[i * 3]     = box.min.x + u * w;
+          cloud.positions[i * 3 + 1] = box.min.y + v * h;
+          cloud.positions[i * 3 + 2] = z;
+          cloud.normals[i * 3 + 2] = 1;        /* 平面朝 +Z（与 PlaneGeometry 一致） */
+          cloud.uvs[i * 2] = u;
+          cloud.uvs[i * 2 + 1] = v;
+          i++;
+        }
+      }
+    }
+
+    /* 模型：按面积加权采样，多块网格按面积分摊 */
+    function sampleMeshes(cloud, solids) {
+      const meshes = solids.filter(function (m) {
+        return m.isMesh && m.geometry && m.geometry.attributes.position;
+      });
+
+      /* 每块先 build()（顺带算出它的总三角面面积），再按占比分摊粒子数 */
+      const samplers = [];
+      const areas = [];
+      let total = 0;
+
+      for (let i = 0; i < meshes.length; i++) {
+        const sm = new MeshSurfaceSampler(meshes[i]).build();
+        const dist = sm.distribution;
+        const area = dist && dist.length ? dist[dist.length - 1] : 0;
+        if (!(area > 0)) continue;
+        samplers.push(sm);
+        areas.push(area);
+        total += area;
+      }
+
+      if (!total) return;
+
+      const p = new THREE.Vector3();
+      const n = new THREE.Vector3();
+      let written = 0;
+
+      for (let k = 0; k < samplers.length && written < cloud.count; k++) {
+        let take = (k === samplers.length - 1)
+          ? cloud.count - written
+          : Math.round(cloud.count * (areas[k] / total));
+        take = Math.min(take, cloud.count - written);
+
+        for (let j = 0; j < take; j++) {
+          samplers[k].sample(p, n);
+
+          cloud.positions[written * 3]     = p.x;
+          cloud.positions[written * 3 + 1] = p.y;
+          cloud.positions[written * 3 + 2] = p.z;
+          cloud.normals[written * 3]     = n.x;
+          cloud.normals[written * 3 + 1] = n.y;
+          cloud.normals[written * 3 + 2] = n.z;
+          written++;
+        }
+      }
+    }
+
+    /* ==========================================================================
+       5.10 粒子材质：一个 ShaderMaterial 干完全部活 ————————————————————————————
+       CPU 每帧只写三个 float（uFront / uMorph / uSurge）外加时间：
+       三万个点的位移、旋度噪声、尺寸、透明度全在 GPU 里算
+       （首页同款做法，见 index.html 第 4 节）。
+       ========================================================================== */
+
+    const CLOUD_VERTEX = /* glsl */ `
+      attribute vec3 aNormal;
+      attribute vec3 aNebula;   /* 星尘形态里的目标点（预计算，见 5.9） */
+      attribute vec4 aRand;     /* 逐点随机相位：起飞权重 / 色偏 / 尺寸 / 闪烁 */
+
+      #ifdef MORPH_MAP
+        attribute vec2 aUv;     /* 照片：从原图取色 */
+      #endif
+
+      uniform float uTime;
+      uniform float uProjScale;
+      uniform float uPixelRatio;
+      uniform float uMorph;      /* 形态：0 = 尘皮贴着表面，1 = 星尘（首页 uTransition 同款） */
+      uniform float uSurge;      /* "活着"的程度：贴面残余流动 / 闪烁的总闸门 */
+      uniform float uSeam;       /* 接缝渐显宽度（场值空间）：只防硬边，不改位置 */
+      uniform float uStagger;    /* 逐点错峰：散开是逐层荡开的，不是整团同时起飞 */
+      uniform float uCurlFreq;
+      uniform float uCurlAmp;
+      uniform float uCurlIdle;   /* 贴面时的残余流动（一点点"还活着"） */
+      uniform float uSpin;
+      uniform float uLift;
+      uniform float uNebulaR;
+      uniform float uSize;
+      uniform float uSizeMax;
+      uniform float uAlpha;
+      uniform float uBright;
+      uniform vec3  uColor;
+      uniform vec3  uColor2;
+
+      varying vec3 vColor;
+      varying float vAlpha;
+
+      #ifdef MORPH_MAP
         varying vec2 vUv;
-        void main() {
-          vUv = uv;
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      #endif
+
+      ${GLSL_NOISE}
+      ${GLSL_FIELD_UNIFORMS}
+      ${GLSL_FIELD}
+
+      void main() {
+        #ifdef MORPH_MAP
+          vUv = aUv;
+        #endif
+
+        /* ① 出生：与网格 discard 是**同一个场、同一个阈值**。
+              born > 0 ⇔ 这一格已经被潮扫过 ⇔ 网格在这一格刚刚被 discard 掉。
+              所以尘永远长在实体刚消失的那一格上，不多一帧、不少一帧
+              （首页那一行是 if (n >= uFront) cull，这里是它的镜像）。 */
+        float f = morphField(position);
+        float born = uFront - f;
+
+        if (born <= 0.0) {
+          /* 还没轮到我：直接踢出裁剪空间（比改 alpha 便宜，也不会留残影） */
+          gl_PointSize = 0.0;
+          gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+          vAlpha = 0.0;
+          vColor = vec3(0.0);
+          return;
         }
-      `,
-      fragmentShader: /* glsl */ `
-        uniform sampler2D tDiffuse;
-        uniform float uTime;
-        uniform float uGrain;
+
+        /* 接缝：只在这条极窄的边上渐显（防走样），不参与"起飞"；
+           其余部分 rim 归零 —— 亮边与网格片元里的 mEdge 落在同一条线上 */
+        float seam = clamp(born / max(uSeam, 1e-4), 0.0, 1.0);
+        float rim = 1.0 - seam;
+
+        /* ② 形态：整团一起松开，每点按 aRand 错开启动时刻（首页 stagger 同款）。
+              关键：形态与前沿是**两个独立的数** ——
+                uFront 只管"哪一格已经化尘"，uMorph 只管"尘离表面多远"。
+              于是 dissolve 段尘原样铺在被剥掉的那半张表面上（m = 0），
+              整件都换成尘皮之后才一起松开；重聚段反过来：
+              先全部落回表面（m = 0），前沿才退回去把实体焊回来。 */
+        float k = clamp(uMorph * (1.0 + uStagger) - aRand.y * uStagger, 0.0, 1.0);
+        float m = k * k * (3.0 - 2.0 * k);   /* 0 = 贴在表面，1 = 完全交给星尘 */
+
+        /* ③ 形状：表面点 ──m──► 星尘旋臂。差速自旋：内圈快、外圈慢 */
+        float rN = length(aNebula.xz);
+        float spin = uTime * (uSpin + 0.11 * (1.0 - clamp(rN / max(uNebulaR, 0.001), 0.0, 1.0)));
+        vec3 neb = rotateY(aNebula, spin);
+        neb *= 1.0 + 0.05 * sin(uTime * 0.85 + rN * 1.7);      /* 呼吸 */
+        vec3 pos = mix(position, neb, m);
+
+        /* ④ 起飞 / 落位：沿法线鼓一下。sin(mπ) 两端严格为 0 ——
+              贴面与落位时粒子一分一毫都不离开那个顶点，重聚才是"精准吸附" */
+        pos += normalize(aNormal + vec3(1e-5))
+             * (uLift * sin(m * 3.14159265) * (0.35 + 0.65 * aRand.x));
+
+        /* ⑤ 旋度流场：无散度 → 只会翻卷，不会把尘吸成一坨。
+              两项分工与首页一致：
+                uCurlIdle × surge   贴面时的一点点残余流动（尘不会像一张死皮）
+                uCurlAmp × m        化开成星尘后的完整涡流
+              静止段 surge = 0 且 m = 0 → 位置严格等于顶点，接缝一分一毫都不错位。 */
+        float alive = clamp(uSurge, 0.0, 1.0);
+        vec3 cc = pos * uCurlFreq + vec3(0.0, uTime * 0.10, uTime * 0.06);
+        pos += curlNoise(cc) * (uCurlIdle * alive + uCurlAmp * m);
+
+        /* ⑥ 颜色：低频噪声分成暖 / 冷两片 + 逐点闪烁 */
+        float hot = clamp(0.5 + 0.5 * snoise(pos * 0.55 + vec3(0.0, uTime * 0.18, 0.0)), 0.0, 1.0);
+        float twinkle = 0.55 + 0.45 * sin(uTime * (1.1 + aRand.w * 2.7) + aRand.y * 43.0);
+
+        vec3 col = mix(uColor, uColor2, clamp(hot * 0.8 + aRand.x * 0.25, 0.0, 1.0));
+        col *= (0.55 + 0.80 * hot) * twinkle;
+        col *= 1.0 + 0.90 * (1.0 - m);            /* 贴面的一圈更亮：尘皮读得出来 */
+        col += uColor2 * (rim * 1.15);            /* 接缝亮线：接上网格的 mEdge */
+        vColor = pow(max(col, 0.0), vec3(0.4545)) * uBright;   /* 线性 → sRGB */
+
+        /* ⑦ 透视点尺寸 + 柔边透明度（径向衰减在片元里做） */
+        vec4 mv = modelViewMatrix * vec4(pos, 1.0);
+        float depthFade = 1.0 - smoothstep(14.0, 34.0, -mv.z);
+        float sz = uSize * (0.65 + 0.7 * aRand.z) * (1.12 + 0.45 * m) * uProjScale / max(0.05, -mv.z);
+        gl_PointSize = clamp(sz, 1.0 * uPixelRatio, uSizeMax * uPixelRatio);
+        gl_Position = projectionMatrix * mv;
+        gl_Position.z -= 0.004 * gl_Position.w;   /* 与网格面轻微错开，避免打架 */
+
+        /* 渐显只发生在出生后那条极窄的 seam 上 —— 不再用一段宽带的 smoothstep：
+           那会让接缝处出现一条"网格已经没了、尘还是半透明"的空档。
+           星云态摊在更大的体积里，单点透明度补一点回来（密度补偿）。 */
+        vAlpha = clamp(uAlpha * depthFade * (0.55 + 0.45 * hot)
+                       * (0.78 + 0.22 * twinkle) * seam * (0.92 + 0.42 * m), 0.0, 1.0);
+      }
+    `;
+
+    const CLOUD_FRAGMENT = /* glsl */ `
+      varying vec3 vColor;
+      varying float vAlpha;
+
+      #ifdef MORPH_MAP
+        uniform sampler2D uMap;
         varying vec2 vUv;
+      #endif
 
-        float hash(vec2 p) {
-          return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+      void main() {
+        /* 柔和径向衰减：中心实、边缘散尽 —— 屏幕上永远不会出现方形像素。
+           加法混合下"亮"必须靠这条曲线压出来：把 NormalBlending 那套 alpha
+           直接搬过来会立刻烧成一片白（首页踩过同一个坑）。 */
+        float d = length(gl_PointCoord - 0.5) * 2.0;
+        if (d > 1.0) discard;
+
+        float core = pow(1.0 - d, 2.4);
+        float halo = pow(1.0 - d, 1.1) * 0.45;
+        float a = (core * 0.85 + halo) * vAlpha;
+        if (a < 0.002) discard;
+
+        vec3 col = vColor;
+
+        #ifdef MORPH_MAP
+          /* 照片：粒子直接带原图颜色
+             （贴图经硬件 sRGB 解码后是线性值，这里再编码回 sRGB） */
+          vec3 tex = pow(max(texture2D(uMap, vUv).rgb, 0.0), vec3(0.4545));
+          col = mix(col, tex * 1.15, 0.72);
+        #endif
+
+        gl_FragColor = vec4(col, a);
+      }
+    `;
+
+    /**
+     * 把采样结果装成 GPU 缓冲 + 一个 Points
+     * @param {object} u 5.6 的 uniform 表（照片那件里会多一个 uMap）
+     * @param {object} work WORKS 条目
+     * @param {object} cloud 5.9 采出来的缓冲
+     */
+    function buildCloud(u, work, cloud) {
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(cloud.positions, 3));
+      geo.setAttribute('aNormal', new THREE.BufferAttribute(cloud.normals, 3));
+      geo.setAttribute('aNebula', new THREE.BufferAttribute(cloud.nebula, 3));
+
+      const rand = new Float32Array(cloud.count * 4);
+      for (let i = 0; i < rand.length; i++) rand[i] = Math.random();
+      geo.setAttribute('aRand', new THREE.BufferAttribute(rand, 4));
+
+      const defines = {};
+      if (work.kind === 'image') {
+        geo.setAttribute('aUv', new THREE.BufferAttribute(cloud.uvs, 2));
+        defines.MORPH_MAP = '';
+      }
+
+      const mat = new THREE.ShaderMaterial({
+        uniforms: u,
+        vertexShader: CLOUD_VERTEX,
+        fragmentShader: CLOUD_FRAGMENT,
+        defines: defines,
+        transparent: true,
+        /* 加法混合：颜色互不遮挡、层层叠加发光 —— 星尘 / 霓虹全靠它 */
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        depthTest: true,
+      });
+
+      const points = new THREE.Points(geo, mat);
+      /* 云会飞出模型包围盒，视锥剔除反而会误杀；
+         顶点着色器里的早退已经很便宜（uFront = 0 时三万个点一次都不算噪声） */
+      points.frustumCulled = false;
+      points.name = 'morph-cloud';
+
+      return points;
+    }
+
+    /* ==========================================================================
+       5.11 装配：一件作品的化尘 / 重聚全部家当 ————————————————————————————————
+       顺序不能乱：
+         ① bakeToRoot      几何体搬进展台坐标（5.7）
+         ② 包围盒          场的范围 / 潮线频率从它来（5.6）
+         ③ attachDissolve  每个材质接进溶解场（5.8）
+         ④ 采样 + 建云     静止点 / 星尘点 / 随机相位（5.9 + 5.10）
+       ========================================================================== */
+
+    function attachMorph(w, work) {
+      const u = makeMorphUniforms(work);
+
+      bakeToRoot(w.spinRoot);
+
+      /* 包围盒只用几何体算：此时每个 mesh 的局部坐标就是展台坐标 */
+      const box = new THREE.Box3();
+      for (let i = 0; i < w.solids.length; i++) {
+        const s = w.solids[i];
+        if (!s.geometry || !s.geometry.attributes.position) continue;
+        if (!s.geometry.boundingBox) s.geometry.computeBoundingBox();
+        box.union(s.geometry.boundingBox);
+      }
+      if (box.isEmpty()) {
+        box.setFromCenterAndSize(new THREE.Vector3(), new THREE.Vector3(1, 1, 1));
+      }
+
+      /* 半对角：体量不同的作品，潮纹粗细与星尘尺度才一致 */
+      const radius = Math.max(box.getSize(new THREE.Vector3()).length() * 0.5, 0.35);
+      fitField(u, box, radius);
+
+      /* 网格：每个材质都接进溶解场（共用同一份 uFront） */
+      for (let i = 0; i < w.solids.length; i++) {
+        const s = w.solids[i];
+        const mats = Array.isArray(s.material) ? s.material : [s.material];
+        for (let j = 0; j < mats.length; j++) attachDissolve(mats[j], u);
+      }
+
+      /* 粒子：静止点 / 星尘点 / UV */
+      const count = Math.max(1000, CONFIG.morph.particleCount | 0);
+      const cloud = {
+        count: count,
+        radius: radius,
+        positions: new Float32Array(count * 3),
+        normals: new Float32Array(count * 3),
+        uvs: new Float32Array(count * 2),
+        nebula: null,
+      };
+
+      cloud.nebula = makeNebula(count, radius * CONFIG.morph.flowRadius);
+      u.uNebulaR.value = radius * CONFIG.morph.flowRadius;
+
+      if (work.kind === 'image') {
+        samplePlane(cloud, box);
+        /* 照片：粒子片元直接采样原图 */
+        const fm = w.solids[0] && w.solids[0].material;
+        if (fm && fm.map) u.uMap = { value: fm.map };
+      } else {
+        sampleMeshes(cloud, w.solids);
+      }
+
+      const points = buildCloud(u, work, cloud);
+      w.spinRoot.add(points);
+
+      w.morph = { uniforms: u, points: points, front: 0, morph: 0, surge: 0, radius: radius };
+
+      return w;
+    }
+
+    /* ==========================================================================
+       5.12 时间轴：四个阶段首尾相接的环 ————————————————————————————————————————
+       只有一个标量 MORPH.t 在推进。每个阶段归一成 u ∈ [0,1]，再换成两个数：
+
+         hold      front = 0                          停留：完整实体
+         dissolve  front = max · easeInOut(u)         潮扫过表面，尘皮就地铺开
+                   morph = 0
+         flow      front = max                        整件都化完了，尘才松开
+                   morph 0 → 1（前 45%），之后维持 + 轻呼吸
+         assemble  morph 1 → 0（前 52%）              星尘沿原路落回表面
+                   front = max → 0（后 48%）           实体随后一格一格焊回来
+
+       这就是首页钢琴的同一套顺序（index.html 的 sampleTimeline）：
+       前沿与形态**永远不在同一段里推进** —— 先换表面、再松开；先落位、再焊回。
+       两边能严丝合缝地接上，靠的就是这个顺序，而不是交叉淡入淡出。
+       阶段接缝处两个数都连续（前一段的终值 = 后一段的初值），所以不会跳。
+       ========================================================================== */
+
+    const MORPH_PHASES = [
+      { key: 'hold',     dur: Math.max(CONFIG.morph.holdDuration, 0.4) },
+      { key: 'dissolve', dur: Math.max(CONFIG.morph.transitionDuration, 0.4) },
+      { key: 'flow',     dur: Math.max(CONFIG.morph.flowDuration, 0.4) },
+      { key: 'assemble', dur: Math.max(CONFIG.morph.transitionDuration, 0.4) },
+    ];
+
+    const MORPH_CYCLE = MORPH_PHASES.reduce(function (s, p) { return s + p.dur; }, 0);
+
+    /** 0 → 1 的 smoothstep（首尾导数都为 0，接缝处不会有"起手一抖"） */
+    function smooth01(x) {
+      const t = clamp(x, 0, 1);
+      return t * t * (3 - 2 * t);
+    }
+
+    /**
+     * 循环时间轴采样
+     * @param {number} t 已经过的时间（秒）
+     * @returns {{key: string, front: number, morph: number, surge: number, u: number}}
+     */
+    function sampleMorph(t) {
+      let x = ((t % MORPH_CYCLE) + MORPH_CYCLE) % MORPH_CYCLE;
+
+      let phase = MORPH_PHASES[0];
+      for (let i = 0; i < MORPH_PHASES.length; i++) {
+        if (x < MORPH_PHASES[i].dur) { phase = MORPH_PHASES[i]; break; }
+        x -= MORPH_PHASES[i].dur;
+      }
+
+      const u = clamp(x / phase.dur, 0, 1);
+      const max = Math.max(CONFIG.morph.frontMax, 1.02);
+
+      /* 消散：只推前沿。尘皮就铺在网格刚被剥掉的那一格上（morph = 0），
+         surge 慢慢涨起来 —— 尘先"活着"，但一步都不离开表面。 */
+      if (phase.key === 'dissolve') {
+        return { key: phase.key, front: max * easeInOut(u), morph: 0, surge: smooth01(u), u: u };
+      }
+
+      /* 流变：整件都换成尘皮之后，形态才往 1 走（前 45%），之后维持并轻轻呼吸。
+         surge 随 morph 回落：星云态不需要贴面那点残余流动。 */
+      if (phase.key === 'flow') {
+        const rise = smooth01(u / 0.45);
+        const breathe = Math.sin(clamp((u - 0.45) / 0.55, 0, 1) * Math.PI * 2) * 0.05;
+        const morph = clamp(rise + breathe, 0, 1);
+        return { key: phase.key, front: max, morph: morph, surge: 1 - 0.55 * morph, u: u };
+      }
+
+      /* 重聚：前 52% 让星尘沿原路落回表面（morph → 0），后 48% 前沿才退回去焊实体。
+         两段严格衔接：尘全部落位之后实体才开始长 —— 不会出现"半透明模型 +
+         还在飞的尘"压在同一块表面上的重影。 */
+      if (phase.key === 'assemble') {
+        const back = u <= 0.52 ? 1 : 1 - easeInOut(clamp((u - 0.52) / 0.48, 0, 1));
+        const morph = 1 - smooth01(clamp(u / 0.52, 0, 1));
+        const alive = 1 - smooth01(clamp(u / 0.45, 0, 1));
+        return {
+          key: phase.key,
+          front: max * back,
+          morph: morph,
+          surge: alive * (1 - 0.55 * morph),
+          u: u,
+        };
+      }
+
+      return { key: 'hold', front: 0, morph: 0, surge: 0, u: u };
+    }
+
+    /* 正在跑 morph 的那一件；翻页 / 抓取时会换人，t 归零、重新从"停留"开始 */
+    const MORPH = { owner: null, t: 0 };
+
+    /* 探针：?morph=<秒> 把时间轴钉死在某一相位 —— 调艺术参数时不用干等。
+       一个循环 3.0 + 1.3 + 2.6 + 1.3 = 8.2 秒，几个好用点位：
+         ?morph=2.4   停留：完整实体
+         ?morph=3.65  消散过半：下半截已是尘皮、上半截还是实体（看接缝）
+         ?morph=4.7   流变早段：尘刚松开，还能看出模型轮廓
+         ?morph=5.6   纯星尘
+         ?morph=7.2   重聚早段：星尘正在沿原路落回表面
+         ?morph=7.9   重聚后段：尘已落位，前沿退回去焊实体
+       ?debug=1 同款对象，但时间轴照常走 —— 只想读数、不想定格时用。 */
+    const MORPH_SEED = (function () {
+      const m = /[?&]morph=(-?[\d.]+)/.exec(location.search);
+      return m ? parseFloat(m[1]) : NaN;
+    })();
+
+    /* 探针的另一半（只在 ?morph= / ?debug=1 时挂出来）：控制台里直接读时间轴、改参数
+          __worksMorph.MORPH.t
+          __worksMorph.CONFIG.morph.curlAmplitude = 0.9 */
+    if (isFinite(MORPH_SEED) || /[?&]debug=1/.test(location.search)) {
+      window.__worksMorph = {
+        CONFIG: CONFIG, MORPH: MORPH, SHARED: SHARED, sampleMorph: sampleMorph,
+        THREE: THREE,
+      };
+    }
+
+    /* 舞台上"当前这件"：与标题换人在同一时刻（翻页 46%） */
+    function centerIndex() {
+      const tx = state.turning;
+      if (tx && tx.t / tx.dur > 0.46) return tx.to;
+      return state.index;
+    }
+
+    /**
+     * 每帧推进一次。CPU 上唯一的逐帧工作就是写几个 uniform ——
+     * 三万个点的位移、旋度、尺寸、透明度全部发生在 GPU 里。
+     */
+    function updateMorph(dt) {
+      SHARED.uTime.value += dt;
+
+      const active = state.ready ? works[centerIndex()] : null;
+      const live = CONFIG.morph.enabled && !REDUCED;
+      const settle = Math.max(CONFIG.morph.settleRate, 0.1);
+
+      for (let i = 0; i < works.length; i++) {
+        const w = works[i];
+        const mo = w.morph;
+        if (!mo) continue;
+
+        if (w === active && live && !w.dragging) {
+          /* 正主：跟随时间轴（front / morph / surge 三个数一起写） */
+          if (MORPH.owner !== w) {
+            MORPH.owner = w;
+            MORPH.t = 0;
+          }
+          MORPH.t = isFinite(MORPH_SEED) ? MORPH_SEED : MORPH.t + dt;
+          const s = sampleMorph(MORPH.t);
+          mo.front = s.front;
+          mo.morph = s.morph;
+          mo.surge = s.surge;
+        } else if (mo.front > 0 || mo.morph > 0) {
+          /* 被翻走 / 正被手抓着转 / 关掉了动效：
+             不做瞬间归零（那会"啪"地弹回实体），指数收回（约 0.25s）——
+             front 与 morph 用同一个衰减率，两个数才一直保持时间轴上的配对关系：
+             尘沿原路落回顶点、模型自己重新长出来，中间不会出现
+             "半个星云 + 半张实体"的错位帧。
+             手抓住它的同时把时间轴按回 0：松手后从完整的"停留"重新开始。 */
+          if (w === active && w.dragging) MORPH.t = 0;
+          const decay = Math.exp(-dt * settle);
+          mo.front *= decay;
+          mo.morph *= decay;
+          mo.surge *= decay;
+          if (mo.front < 0.0015) mo.front = 0;
+          if (mo.morph < 0.0015) mo.morph = 0;
+          if (mo.surge < 0.0015) mo.surge = 0;
         }
 
-        void main() {
-          vec4 texel = texture2D(tDiffuse, vUv);
-          vec3 col = texel.rgb;
+        mo.uniforms.uFront.value = mo.front;
+        mo.uniforms.uMorph.value = mo.morph;
+        mo.uniforms.uSurge.value = mo.surge;
 
-          // 在线性空间再压一次边角（CSS 那层 .vignette 是屏幕空间，两者叠加才有厚度）
-          float d = length(vUv - 0.5);
-          col *= 1.0 - smoothstep(0.36, 0.98, d) * 0.30;
+        /* front = 0 时所有点都还没出生（born = uFront − f ≤ 0），会被顶点着色器
+           直接踢出裁剪空间；这一帧就没必要再提交这次 draw call ——
+           停留阶段等于零开销 */
+        mo.points.visible = mo.front > 0.0005;
+      }
+    }
 
-          // 颗粒振幅跟着局部亮度走：线性空间里固定的 ±0.03
-          // 经 sRGB 编码后相当于 ±48 级，会把纯黑背景整体点亮
-          float lum = dot(col, vec3(0.2126, 0.7152, 0.0722));
-          float g = hash(vUv * vec2(1920.0, 1080.0) + fract(uTime * 0.7) * 137.0) - 0.5;
-          col += g * uGrain * clamp(lum * 3.0, 0.0, 1.0) * (0.4 + 0.6 * (1.0 - d));
+    /* ==========================================================================
+       6. 交互状态 ————————————————————————————————————————————————————————————
+       一个 index（当前作品）+ 一个 accum（滚轮蓄力，-1..1）；
+       progress 是"每帧插值后的实际位移"，只喂标尺游标。
+       ========================================================================== */
 
-          gl_FragColor = vec4(col, texel.a);
-        }
-      `,
+    const state = {
+      index: 0,
+      accum: 0,            // 滚轮累加的蓄力进度（-1..1），到阈值就翻页
+      progress: 0,         // 每帧插值后的蓄力进度（喂标尺游标）
+      lastWheelAt: -1e9,
+      flingAt: -1e9,
+      flingDir: 0,
+      turning: null,       // { t, dur, dir, from, to, swapped }
+      lockedUntil: 0,      // 输入锁（防连跳）
+      hoverIndex: -1,
+      pointer: new THREE.Vector2(),
+      pointerReady: false,
+      cursor: { x: 0, y: 0 },   // 光标在视口里的位置（px）：悬停标签贴着它走
+      ctaOn: false,             // 悬停标签当前是否亮着（避免每帧重复写 class）
+      drag: null,          // 正在拖拽的模型 { work, x, y, t }
+      sheetWork: null,
+      hintUsed: false,
+      W: 6,                // 世界单位下的"一屏宽"（翻页位移量）
+      halfH: 3,
+      ready: false,
+      revealed: false,     // 载入层是否已撤（撤了以后不能在后台报错时把黑屏掀回来）
     };
 
-    const gradePass = new ShaderPass(GradeShader);
-    composer.addPass(gradePass);
+    const works = [];
 
-    // ACES tone mapping + sRGB 编码，必须是最后一道
-    composer.addPass(new OutputPass());
+    function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+    function easeInOut(x) { return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; }
 
+    /* 探针的第三块（只在 ?morph= 时存在）：把 state / works 也挂出来，
+       方便在控制台里直接翻页、读每件的 uFront。 */
+    if (window.__worksMorph) {
+      window.__worksMorph.state = state;
+      window.__worksMorph.works = works;
+    }
 
+    /** #rrggbb → rgba(r,g,b,a)：--accent-soft 需要这一份 */
+    function hexToRgba(hex, a) {
+      const n = parseInt(hex.replace('#', ''), 16);
+      return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')';
+    }
+
+    /* --------------------------------------------------------------------------
+       HUD：标尺 + 标题 + 强调色
+       -------------------------------------------------------------------------- */
+
+    function setActiveIndex(i) {
+      const def = works[i].def;
+
+      tickEls.forEach(function (el, k) { el.classList.toggle('is-active', k === i); });
+
+      // 强调色跟着作品走：只作用在 HUD 上（描边、游标、CTA 方点）
+      document.documentElement.style.setProperty('--accent', def.accent);
+      document.documentElement.style.setProperty('--accent-soft', hexToRgba(def.accent, 0.30));
+    }
+
+    /* 标题只写一条：语言开关说了算（IT 那一条是作者的原文） */
+    function applyCaption(i) {
+      const def = works[i].def;
+      elCapTitle.textContent = lang === 'it' ? def.title.it : def.title.en;
+    }
+
+    /** 标题换字要淡切：直接替换会看到一行字"跳"成另一行 */
+    let captionTimer = 0;
+    function swapCaption(i, animate) {
+      clearTimeout(captionTimer);
+      if (!animate) { applyCaption(i); return; }
+      elCaption.classList.add('is-swap');
+      captionTimer = setTimeout(function () {
+        applyCaption(i);
+        elCaption.classList.remove('is-swap');
+      }, 220);
+    }
+
+    /* 标尺游标：位置 = tick 的中心点插值（用像素，而不是百分比 —— 刻度间距不等） */
+    let tickCenters = [];
+    function measureTicks() {
+      tickCenters = tickEls.map(function (el) { return el.offsetLeft + el.offsetWidth / 2; });
+    }
+
+    function updateRuler(curPos) {
+      if (tickCenters.length < 2) return;
+      const last = tickCenters.length - 1;
+      const p = clamp(curPos, 0, last);
+      const lo = Math.floor(p);
+      const hi = Math.min(last, lo + 1);
+      const f = p - lo;
+      const cx = tickCenters[lo] * (1 - f) + tickCenters[hi] * f;
+      elCursor.style.transform = 'translateX(' + cx.toFixed(2) + 'px)';
+    }
+
+    function hideHint() {
+      if (state.hintUsed) return;
+      state.hintUsed = true;
+      elHint.classList.add('is-off');
+    }
     /* ==========================================================================
-       11. 响应式
-       --------------------------------------------------------------------------
-       竖屏手机要单独处理：fov 是纵向的，屏幕一窄，横向可视范围就只剩零点几个单位，
-       脊柱一弯，梢部会直接被切出画面。所以窄屏把相机往后拉，而不是改 fov ——
-       改 fov 会同时改变透视压缩，骨架的比例就跟着变了。
+       7. 翻页 ————————————————————————————————————————————————————————————————
+       两段式：
+         第一阶段（蓄力）：accum 累加，progress 跟手 → 标尺游标跟着走
+         第二阶段（翻页）：|accum| ≥ 阈值 或快速甩动 → 锁输入 980ms，正式切
 
-       后退多少不靠"乘个手感系数"，而是直接算：
-         需要的横向半宽 FIT_HALF_WIDTH = 3.3（弯曲 2.4 + 静止摆幅 + 骨节半径）
-         距离 d 处的横向半宽 = d · tan(fov/2) · aspect
-         → d = FIT_HALF_WIDTH / (tan(fov/2) · aspect)
-       再和基准距离取较大者，并封顶 1.75 倍（否则超窄屏会把脊柱缩成一根牙签）。
+       退场/入场的位移只在 x 上：所有作品整体平移 -dir*W，环形槽位自动对齐 ——
+       03 → 01 的"回绕"因此不需要任何特殊分支（槽位是模运算算出来的）。
        ========================================================================== */
 
-    let viewDist = CAM_BASE.z;         // 相机基准距离（窄屏会被 onResize 拉远）
-    const FIT_HALF_WIDTH = 3.3;        // 横向必须留出的半宽（世界单位）
+    function slotOf(i, index) {
+      const n = works.length;
+      if (n < 2) return 0;          // 只建好一件时（渐进载入的窗口里）它就待在正中
 
-    function onResize() {
+      /* 入场方永远从"翻页方向"那一侧进来：n = 2 时另一件既是上一件又是下一件，
+         取模分不出方向（会把入场方摆到反侧，整段动画读起来像瞬移）。 */
+      const tx = state.turning;
+      if (tx && i === tx.to) return tx.dir;
+
+      let d = (i - index + n) % n;
+      if (d === n - 1) d = -1;      // 最后一个肯定是"上一件"，不是"下一圈"
+      return d;
+    }
+
+    function startTurn(dir) {
+      // 正在拖模型时不许翻页：手在转它，滚轮攒的蓄力应该丢掉
+      if (state.turning || state.drag || state.sheetWork !== null || !state.ready) return;
+
+      const n = works.length;
+      if (n < 2) return;
+      const to = (state.index + dir + n) % n;
+
+      state.turning = {
+        t: 0,
+        dur: REDUCED ? 0.36 : CONFIG.turn.duration,
+        dir: dir,
+        from: state.index,
+        to: to,
+        swapped: false,
+      };
+
+      // 输入锁：一次翻页只认一次意图
+      state.lockedUntil = performance.now() + (REDUCED ? 380 : CONFIG.turn.lock);
+      state.accum = 0;
+      state.flingAt = -1e9;
+
+      hideHint();
+      clearHover();
+      canvas.style.cursor = 'default';
+    }
+
+    function tryTurn() {
+      if (state.turning || state.sheetWork !== null) return;
+      const p = state.accum;
+      if (Math.abs(p) < 1e-4) return;
+
+      const now = performance.now();
+      const flicking = (now - state.flingAt) < CONFIG.wheel.flingWindow &&
+                       Math.abs(p) > 0.12 && Math.sign(p) === state.flingDir;
+
+      if (Math.abs(p) >= CONFIG.wheel.trigger || flicking) {
+        startTurn(p > 0 ? 1 : -1);
+      }
+    }
+
+    /* --------------------------------------------------------------------------
+       滚轮：deltaY > 0（往下滚）→ 向右翻页
+       触控板横滑（deltaX 更大）也接：方向一致，读数才不别扭
+       -------------------------------------------------------------------------- */
+
+    function onWheel(ev) {
+      if (state.sheetWork !== null) return;      // 详情层打开时不接管
+      ev.preventDefault();
+
+      if (performance.now() < state.lockedUntil) return;
+      /* 一次翻页只吃一次手势：动画进行中不再积累蓄力，
+         否则慢速滚轮 / 长距离甩动会在翻页刚结束时立刻接上第二次。 */
+      if (state.turning) return;
+
+      const ax = ev.deltaX || 0;
+      const ay = ev.deltaY || 0;
+      const amount = Math.abs(ay) >= Math.abs(ax) ? ay : ax;
+      if (!amount) return;
+
+      state.accum = clamp(state.accum + amount * CONFIG.wheel.sens, -1.4, 1.4);
+      state.lastWheelAt = performance.now();
+
+      // 快速甩动：一个大 delta，或短时间内累加到 0.12 以上
+      if (Math.abs(amount) > CONFIG.wheel.fling ||
+          (Math.abs(amount) > 30 && Math.abs(state.accum) > 0.12)) {
+        state.flingAt = state.lastWheelAt;
+        state.flingDir = Math.sign(amount);
+      }
+
+      tryTurn();
+    }
+
+    function onKeyDown(ev) {
+      if (state.sheetWork !== null) {
+        if (ev.key === 'Escape') closeSheet();
+        return;
+      }
+      if (ev.key === 'ArrowRight' || ev.key === 'PageDown' || ev.key === ' ') {
+        ev.preventDefault();
+        if (performance.now() >= state.lockedUntil) startTurn(1);
+      } else if (ev.key === 'ArrowLeft' || ev.key === 'PageUp') {
+        ev.preventDefault();
+        if (performance.now() >= state.lockedUntil) startTurn(-1);
+      } else if (ev.key === 'Enter') {
+        openWork(state.hoverIndex >= 0 ? state.hoverIndex : state.index);
+      }
+    }
+
+    /* --------------------------------------------------------------------------
+       触摸：横向滑动翻页；滑动过程中直接把 accum 拖出来，标尺游标跟着走
+       -------------------------------------------------------------------------- */
+
+    let touchStart = null;
+
+    function onTouchStart(ev) {
+      if (state.sheetWork !== null || ev.touches.length !== 1) return;
+      const t = ev.touches[0];
+      touchStart = { x: t.clientX, y: t.clientY, t: performance.now(), id: t.identifier };
+    }
+
+    function onTouchMove(ev) {
+      if (!touchStart || state.sheetWork !== null || ev.touches.length !== 1) return;
+      const t = ev.touches[0];
+      const dx = t.clientX - touchStart.x;
+      const dy = t.clientY - touchStart.y;
+      const useX = Math.abs(dx) >= Math.abs(dy);
+      const d = useX ? dx : dy;          // 往左/上拖 = 下一件
+      if (Math.abs(d) > 6) ev.preventDefault();
+
+      if (performance.now() < state.lockedUntil) return;
+      state.accum = clamp(-d / (Math.min(window.innerWidth, window.innerHeight) * 0.55), -1.4, 1.4);
+      state.lastWheelAt = performance.now();
+    }
+
+    function onTouchEnd() {
+      if (!touchStart) return;
+      touchStart = null;
+      if (state.sheetWork !== null) return;
+
+      const p = state.accum;
+      if (Math.abs(p) > 0.22) {
+        startTurn(p > 0 ? 1 : -1);
+      }
+    }
+    /* ==========================================================================
+       8. 悬停（隐形碰撞球）/ 拖拽转模型 / 点击打开
+       --------------------------------------------------------------------------
+       不对模型做 raycast（扫描件 24 万三角面 = 每帧太贵），而是在模型中心放
+       一个不可见的球：射线到球心的最近距离 < 半径 就算命中。球心跟着 group 走，
+       半径按 group 的缩放一起缩（翻页途中两侧作品会被缩到 0.88）。
+
+       · 悬停：只改光标（模型 grab / 照片 pointer）和 HUD（标题 + CTA），不动亮度；
+              鼠标端的 CTA 是一枚贴着光标浮出的标签（#hover-cta），
+              它压在正在指的东西上 —— 模型、照片、还是化尘后的点云
+       · 按住实体模型拖动：横向绕 Y、纵向绕 X，松手留一点惯性；拖动超过 9px
+         就不再算点击（见 onPointerUp），所以"转"和"点开"不会互相误触
+       · 照片（kind: 'image'）不参与拖拽，永远保持原样
+       ========================================================================== */
+
+    const raycaster = new THREE.Raycaster();
+    const _c = new THREE.Vector3();
+    const _oc = new THREE.Vector3();
+    const _pt = new THREE.Vector3();
+
+    /** 悬停标签显隐：只在状态真变时碰 DOM */
+    function setHoverCta(on) {
+      if (state.ctaOn === on) return;
+      state.ctaOn = on;
+      elHoverCta.classList.toggle('is-on', on);
+      if (on) placeHoverCta();
+    }
+
+    /**
+     * 把标签贴在光标右下 14px；靠近视口边缘时翻到另一侧，
+     * 所以它永远完整落在画面里、并且压在你正指着的地方。
+     */
+    function placeHoverCta() {
+      const pad = 14;
+      const w = elHoverCta.offsetWidth;
+      const h = elHoverCta.offsetHeight;
+      let x = state.cursor.x + pad;
+      let y = state.cursor.y + pad;
+      if (x + w > window.innerWidth - pad) x = state.cursor.x - w - pad;
+      if (y + h > window.innerHeight - pad) y = state.cursor.y - h - pad;
+      elHoverCta.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0)';
+    }
+
+    /** 收掉悬停态（指针离开窗口 / 翻页 / 打开覆盖层时用） */
+    function clearHover() {
+      if (state.hoverIndex < 0 && !state.ctaOn) return;
+      state.hoverIndex = -1;
+      document.body.classList.remove('has-hover');
+      setHoverCta(false);
+      if (!state.drag) canvas.style.cursor = '';
+    }
+
+    function pickHover() {
+      if (!state.pointerReady) return null;
+      raycaster.setFromCamera(state.pointer, camera);
+
+      let best = null;
+      for (let i = 0; i < works.length; i++) {
+        const w = works[i];
+        if (!w.group.visible) continue;
+
+        w.group.getWorldPosition(_c);
+        _oc.subVectors(_c, raycaster.ray.origin);
+        const along = _oc.dot(raycaster.ray.direction);
+        if (along < 0) continue;
+
+        _pt.copy(raycaster.ray.origin).addScaledVector(raycaster.ray.direction, along);
+
+        /* 化尘以后实体已经没了，但星尘比模型摊得更开：碰撞球跟着 uFront 长一圈，
+           这样"指着点云"也算命中 —— 点云本身就是可点的那件作品。 */
+        let grow = 1;
+        if (w.morph) {
+          grow += 0.26 * clamp(w.morph.front / Math.max(CONFIG.morph.frontMax, 1), 0, 1);
+        }
+
+        const r = w.colliderR * w.group.scale.x * grow;
+        const dist = _pt.distanceTo(_c);
+        if (dist <= r && (!best || dist < best.dist)) {
+          best = { index: i, dist: dist };
+        }
+      }
+      return best;
+    }
+
+    function onPointerMove(ev) {
+      if (ev.pointerType === 'touch') return;      // 触摸不产生悬停
+
+      const rect = canvas.getBoundingClientRect();
+      state.pointer.x = ((ev.clientX - rect.left) / rect.width) * 2 - 1;
+      state.pointer.y = -((ev.clientY - rect.top) / rect.height) * 2 + 1;
+      state.pointerReady = true;
+
+      /* 悬停标签跟着光标走：只在指针真的动的时候写一次位置 */
+      state.cursor.x = ev.clientX;
+      state.cursor.y = ev.clientY;
+      if (state.ctaOn) placeHoverCta();
+
+      /* 按住状态：位移直接写进角度。横向 = 绕 Y（往右拖，模型跟着往右转），
+         纵向 = 绕 X 俯仰（往下拖，顶面朝镜头低下来），和"抓住实物转"一致。 */
+      const drag = state.drag;
+      if (!drag) return;
+
+      const dx = ev.clientX - drag.x;
+      const dy = ev.clientY - drag.y;
+      if (!dx && !dy) return;
+
+      drag.x = ev.clientX;
+      drag.y = ev.clientY;
+
+      const w = drag.work;
+      const s = CONFIG.orbit.sens;
+      const dYaw = dx * s;
+      const dPitch = dy * s;
+
+      w.yaw += dYaw;
+      w.pitch = clamp(w.pitch + dPitch, -CONFIG.orbit.maxPitch, CONFIG.orbit.maxPitch);
+
+      /* 松手后的惯性速度：用两次事件之间的时间算 rad/s，再做一次低通 ——
+         单帧的瞬时速度太抖，直接拿去当惯性会甩得莫名其妙。 */
+      const now = performance.now();
+      const dtMove = Math.max(8, now - drag.t) / 1000;
+      drag.t = now;
+      const cap = CONFIG.orbit.maxVel;
+      w.velYaw = clamp(w.velYaw * 0.55 + (dYaw / dtMove) * 0.45, -cap, cap);
+      w.velPitch = clamp(w.velPitch * 0.55 + (dPitch / dtMove) * 0.45, -cap, cap);
+    }
+
+    /* 点击 = 按下与抬起几乎同一点（拖过模型就只算转，不算点击） */
+    let downAt = null;
+
+    function onPointerDown(ev) {
+      if (ev.pointerType === 'touch') return;      // 触摸走 touchend
+      downAt = { x: ev.clientX, y: ev.clientY, t: performance.now() };
+
+      if (state.sheetWork !== null || state.turning || !state.ready) return;
+
+      /* 按在可拖拽的模型上 → 进入拖拽。按在照片或空白处什么也不做，
+         照片保持原样（点它是开占位层，不转）。 */
+      onPointerMove(ev);
+      const hit = pickHover();
+      if (!hit) return;
+      const w = works[hit.index];
+      if (!w || !w.orbit) return;
+
+      state.drag = { work: w, x: ev.clientX, y: ev.clientY, t: performance.now() };
+      w.dragging = true;
+      w.velYaw = 0;
+      w.velPitch = 0;
+      canvas.style.cursor = 'grabbing';
+      hideHint();
+    }
+
+    function onPointerUp(ev) {
+      const drag = state.drag;
+      if (drag) {
+        state.drag = null;
+        drag.work.dragging = false;
+        canvas.style.cursor = 'grab';
+      }
+
+      if (!downAt) return;
+      const dx = ev.clientX - downAt.x;
+      const dy = ev.clientY - downAt.y;
+      const dt = performance.now() - downAt.t;
+      downAt = null;
+      if (Math.hypot(dx, dy) > 9 || dt > 700) return;   // 拖过 = 不算点击
+      if (state.sheetWork !== null) return;
+
+      onPointerMove(ev);
+      const hit = pickHover();
+      if (hit) openWork(hit.index);
+    }
+
+    /** 点击正中那件作品：有 href 就跳详情页，没有就开占位层（不推镜头） */
+    function openWork(i) {
+      if (state.turning || state.sheetWork !== null || !state.ready) return;
+      const w = works[i];
+      if (!w) return;
+
+      state.hoverIndex = -1;
+      document.body.classList.remove('has-hover');
+      setHoverCta(false);
+      canvas.style.cursor = 'default';
+      hideHint();
+
+      if (w.def.href) window.location.href = w.def.href;
+      else openSheet(i);
+    }
+
+    function setSheetTitle(i) {
+      const t = works[i].def.title;
+      elSheetIt.textContent = t.it;
+      elSheetEn.textContent = t.en;
+    }
+
+    function openSheet(i) {
+      state.sheetWork = i;
+      elSheetNo.textContent = (I18N[lang]['sheet.no'] || 'WORK') + ' ' + works[i].def.id;
+      setSheetTitle(i);
+      elSheet.classList.add('is-open');
+      elSheet.setAttribute('aria-hidden', 'false');
+      document.body.classList.add('has-sheet');
+    }
+
+    function closeSheet() {
+      if (state.sheetWork === null) return;
+      state.sheetWork = null;
+      elSheet.classList.remove('is-open');
+      elSheet.setAttribute('aria-hidden', 'true');
+      document.body.classList.remove('has-sheet');
+
+      state.lockedUntil = performance.now() + 260;
+    }
+
+    /* ==========================================================================
+       9. 语言 ————————————————————————————————————————————————————————————————
+       和首页共用 localStorage 的 piano.lang：在首页选过 IT，进这一页还是 IT。
+       作品的意大利语名是作者原文；标题只显示一条，写哪一种由 lang 决定
+       （见 applyCaption），按下开关即换字。
+       ========================================================================== */
+
+    let lang = 'en';
+    const langBtns = Array.from(document.querySelectorAll('#lang-switch [data-lang]'));
+
+    function applyLang(next, persist) {
+      lang = next === 'it' ? 'it' : 'en';
+      const dict = I18N[lang];
+
+      document.querySelectorAll('[data-i18n]').forEach(function (el) {
+        const key = el.getAttribute('data-i18n');
+        if (dict[key]) el.textContent = dict[key];
+      });
+      document.querySelectorAll('[data-i18n-aria]').forEach(function (el) {
+        const key = el.getAttribute('data-i18n-aria');
+        if (dict[key]) el.setAttribute('aria-label', dict[key]);
+      });
+      /* 图标按钮（返回键）在屏幕上没有文字，悬停提示也得跟着语言走 ——
+         和 aria-label 共用同一个 key，两处永远不会不同步。 */
+      document.querySelectorAll('[data-i18n-title]').forEach(function (el) {
+        const key = el.getAttribute('data-i18n-title');
+        if (dict[key]) el.setAttribute('title', dict[key]);
+      });
+
+      document.documentElement.lang = lang;
+
+      langBtns.forEach(function (b) {
+        const on = b.getAttribute('data-lang') === lang;
+        /* 选中态交给胶囊组件：一次 setSelected 同时管 is-active 与 aria-pressed，
+           页面里不再各写一遍类名（与首页同一套约定）。 */
+        const cap = window.Capsule && window.Capsule.get ? window.Capsule.get(b) : null;
+        if (cap) cap.setSelected(on);
+        else {
+          b.classList.toggle('is-active', on);
+          b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        }
+      });
+
+      /* boot() 会在作品还没建好时先调一次 applyLang（为了先把界面文案切对），
+         所以这里必须判空 —— 标题由 boot 末尾的 applyCaption(0) 补上。 */
+      if (works.length) swapCaption(state.index, false);
+
+      if (state.sheetWork !== null) {
+        elSheetNo.textContent = (dict['sheet.no'] || 'WORK') + ' ' + works[state.sheetWork].def.id;
+        setSheetTitle(state.sheetWork);
+      }
+
+      if (persist) {
+        try { localStorage.setItem(LANG_KEY, lang); } catch (e) { /* 隐私模式忽略 */ }
+      }
+    }
+    /* ==========================================================================
+       10. 相机初始位 / 尺寸 ————————————————————————————————————————————————————
+       渲染直接走 renderer.render(scene, camera)：没有 RenderTarget、没有全屏
+       加法混合的 pass —— 实体模型在屏幕上有多亮，就等于它被灯照出来的亮度。
+       （化尘阶段叠上去的那层星尘是唯一的加法混合，它出现在模型退场的那几秒。）
+       ========================================================================== */
+
+    // 相机初始位（resize 里拿它算世界单位的半高）
+    const CAM_BASE = new THREE.Vector3().copy(camera.position);
+
+    /* --------------------------------------------------------------------------
+       尺寸：一处算清两件事
+         1. renderer 的像素尺寸
+         2. state.W（世界单位的一屏宽 = 翻页位移量）
+       -------------------------------------------------------------------------- */
+
+    function resize() {
       const w = window.innerWidth;
       const h = window.innerHeight;
 
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
 
-      // tan(fov/2)：透视换算里反复要用，只算一次
-      const halfFovTan = Math.tan(THREE.MathUtils.degToRad(camera.fov) * 0.5);
-
-      const fitZ = FIT_HALF_WIDTH / (halfFovTan * camera.aspect);
-      viewDist = Math.min(CAM_BASE.z * 1.75, Math.max(CAM_BASE.z, fitZ));
-      camScale = viewDist / CAM_BASE.z;
-      camera.position.set(CAM_BASE.x * camScale, CAM_BASE.y * camScale, viewDist);
-
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, IS_MOBILE ? 1.75 : 2));
       renderer.setSize(w, h);
 
-      // EffectComposer.setSize 会按 pixelRatio 换算并同步给每个 pass
-      if (composer.setPixelRatio) composer.setPixelRatio(renderer.getPixelRatio());
-      composer.setSize(w, h);
+      // 世界单位的半高/半宽（用初始机位算）
+      state.halfH = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) * Math.abs(CAM_BASE.z);
+      state.halfW = state.halfH * camera.aspect;
 
-      // 透视投影下：点尺寸（设备像素）= 世界尺寸 * (画布高/2) / tan(fov/2) / 距离
-      cordMaterial.uniforms.uProjScale.value = renderer.getPixelRatio() * (h * 0.5) / halfFovTan;
+      /* gl_PointSize 的单位是"设备像素"：世界尺寸 × uProjScale ÷ 视深。
+         uProjScale = drawingBuffer 高度 / (2·tan(fov/2))——
+         drawingBuffer 已含 DPR，正好和 gl_PointSize 的单位对上。 */
+      SHARED.uPixelRatio.value = renderer.getPixelRatio();
+      SHARED.uProjScale.value =
+        renderer.domElement.height / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2));
+
+      /* 翻页位移：至少要能把模型推到画面外（半宽 + 模型半宽），
+         竖屏时半宽很窄，所以再用 targetSize 兜一个下限。 */
+      state.W = Math.max(state.halfW * 1.35, CONFIG.targetSize * 1.35);
+
+      measureTicks();
+      updateRuler(state.index);
     }
 
-    window.addEventListener('resize', onResize);
-
-    // 移动端地址栏收缩也会触发 resize，防抖一下
-    let resizeTimer = 0;
-    window.addEventListener('orientationchange', () => {
-      clearTimeout(resizeTimer);
-      resizeTimer = setTimeout(onResize, 220);
-    });
-
+    window.addEventListener('resize', function () {
+      resize();
+      // 移动端转屏时地址栏收缩会连发几次 resize，这里只做重算，不做重排
+    }, { passive: true });
     /* ==========================================================================
-       12. 主循环
+       11. 载入 ————————————————————————————————————————————————————————————————
+       载入层是一块纯黑（没有进度条也没有读数），所以这里只有一个目标：
+       让第一件作品尽快出现在黑场后面。做法是逐件载入 → 建好第一件就撤层
+       （见下面的 ★），02/03 在撤层之后继续在背后载入 + 后台编译 shader。
        ========================================================================== */
 
-    let started = false;
+    const gltfLoader = new GLTFLoader();
+    const texLoader = new THREE.TextureLoader();
 
-    function animate() {
-      requestAnimationFrame(animate);
-      if (!started) return;
-
-      // dt 钳在 1/30 秒：标签页切回来时 clock 里可能攒了一秒多，
-      // 直接积分会把弹簧和相机一起炸飞
-      const dt = Math.min(clock.getDelta(), 1 / 30);
-      const time = clock.getElapsedTime();
-
-      // 涌动衰减：线性回落，约 1 秒归零
-      surge = Math.max(0, surge - dt * 0.95);
-      sharedSurge.value = surge;
-
-      updateBend(dt, time);
-      updateSpine(time, bendPos);
-      placeBones(time, surge);
-      placeCord(time);
-
-      // 相机视差：跟着弯曲量走，系数必须小 —— 大了就变成"整幅画面在晃"
-      const k = Math.min(1, dt * 3.4);
-      camera.position.x += ((CAM_BASE.x * camScale + bendPos.x * 0.55) - camera.position.x) * k;
-      camera.position.y += ((CAM_BASE.y * camScale - bendPos.y * 0.35) - camera.position.y) * k;
-      camera.position.z = viewDist + Math.sin(time * 0.25) * 0.35;
-      camera.lookAt(0, 0, 0);
-
-      // 涌动时把泛光一起抬：只提亮材质不提泛光，会像曝光调错了一档
-      bloomPass.strength = CONFIG.bloom.strength * (1 + surge * 0.55);
-      gradePass.uniforms.uTime.value = time;
-
-      composer.render();
+    function loadGLB(url) {
+      return new Promise(function (resolve, reject) {
+        gltfLoader.load(url, resolve, undefined, reject);
+      });
     }
 
-
-    /* ==========================================================================
-       13. 语言开关（EN / IT）
-       --------------------------------------------------------------------------
-       这一页只有四个文案，但字典结构和首页保持一致（data-i18n / data-i18n-aria），
-       而且共用同一个 localStorage 键：首页切到 IT，点进来还是 IT。
-       ========================================================================== */
-
-    const I18N = {
-      en: {
-        'nav.back':      '← HOME',
-        'nav.backLabel': 'Back to home',
-        'works.tag':     'ART WORKS · 01',
-        'works.hint':    'MOVE · CLICK',
-      },
-      it: {
-        'nav.back':      '← HOME',
-        'nav.backLabel': 'Torna alla home',
-        'works.tag':     'OPERE · 01',
-        'works.hint':    'MUOVI · CLICCA',
-      },
-    };
-
-    const LANG_KEY = 'piano.lang';   // 与首页同一个键
-    const langButtons = Array.from(document.querySelectorAll('.lang-btn'));
-    let currentLang = 'en';
-
-    /**
-     * 应用语言：换文案、换 aria-label、换 <html lang>、同步开关
-     * @param {'en'|'it'} next
-     * @param {boolean} [silent] 初始化时为 true —— 不写回 localStorage
-     */
-    function applyLang(next, silent) {
-      const lang = I18N[next] ? next : 'en';
-      const dict = I18N[lang];
-      currentLang = lang;
-
-      document.querySelectorAll('[data-i18n]').forEach((el) => {
-        const text = dict[el.dataset.i18n];
-        if (text != null) el.textContent = text;
+    function loadImage(url) {
+      return new Promise(function (resolve, reject) {
+        texLoader.load(url, resolve, undefined, reject);
       });
+    }
 
-      document.querySelectorAll('[data-i18n-aria]').forEach((el) => {
-        const text = dict[el.dataset.i18nAria];
-        if (text != null) el.setAttribute('aria-label', text);
+    async function loadPayload(def) {
+      if (def.kind === 'glb') {
+        const gltf = await loadGLB(def.src);
+        return { scene: gltf.scene };
+      }
+      const tex = await loadImage(def.src);
+      // 同一份贴图既给实体（mat.map），也给 patchSolidMaterial 做降采样
+      return { image: tex.image, texture: tex };
+    }
+
+    /** 让出主线程一帧：GLTF 解析是同步大块，期间浏览器画不了任何东西 */
+    function yieldFrame() {
+      return new Promise(function (resolve) {
+        requestAnimationFrame(function () { setTimeout(resolve, 0); });
       });
+    }
 
-      document.documentElement.lang = lang;
+    /** 先把某件作品的 shader 编译掉：compile 会跳过 visible=false 的对象，临时打开 */
+    function warmCompile(w) {
+      const sv = w.solids.map(function (s) { return s.visible; });
+      for (let k = 0; k < w.solids.length; k++) w.solids[k].visible = true;
+      try { renderer.compile(scene, camera); } catch (e) { console.warn('[works] compile 失败', e); }
+      for (let k = 0; k < w.solids.length; k++) w.solids[k].visible = sv[k];
+    }
 
-      langButtons.forEach((btn) => {
-        const on = btn.dataset.lang === lang;
-        btn.classList.toggle('is-active', on);
-        btn.setAttribute('aria-pressed', on ? 'true' : 'false');
-      });
+    /** 撤载入层：先把这一帧画好再淡出，用户看不到黑闪 / 空帧 */
+    function reveal() {
+      renderer.render(scene, camera);
+      state.revealed = true;
+      state.ready = true;
+      elLoader.classList.add('done');
+      state.lockedUntil = performance.now() + 320;   // 载入层刚撤时不响应滚轮
+      clock.start();
+      requestAnimationFrame(frame);
+    }
 
-      if (!silent) {
+    async function boot() {
+      resize();
+
+      /* 语言：优先跟首页存的同一个键；没存过就按浏览器语言猜 */
+      let stored = null;
+      try { stored = localStorage.getItem(LANG_KEY); } catch (e) { /* 隐私模式 */ }
+      const guess = (navigator.language || 'en').toLowerCase().indexOf('it') === 0 ? 'it' : 'en';
+      applyLang(stored === 'it' || stored === 'en' ? stored : guess, false);
+
+      const n = WORKS.length;
+
+      for (let i = 0; i < n; i++) {
+        const def = WORKS[i];
+
+        let payload;
         try {
-          localStorage.setItem(LANG_KEY, lang);
-        } catch (e) { /* 无痕模式 / file:// 下忽略 */ }
+          payload = await loadPayload(def);
+        } catch (err) {
+          console.error('[works] 资源载入失败', def.src, err);
+          fail('作品资源载入失败：<code>' + def.src + '</code><br><br>' +
+               (err && err.message ? err.message : '网络或文件路径问题') +
+               '<br><br>若是本地直接打开的 file:// 页面，请改用本地服务器（如 <code>npx serve</code>）。');
+          return;
+        }
+
+        await yieldFrame();
+
+        let w;
+        try {
+          w = buildWork(def, payload);
+        } catch (err) {
+          console.error('[works] 点云构建失败', def.src, err);
+          fail('作品处理失败：<code>' + def.src + '</code><br><br>' +
+               (err && err.message ? err.message : ''));
+          return;
+        }
+        works.push(w);
+
+        /* ★ 第一件一就位就撤载入层：立方体只有 0.75mb，02（2.6mb 贴图）和
+           03（25mb 模型）在背后接着载。载入层于是只剩"第一件的下载"，
+           而不是三件之和 —— 这是"点开就有魔方"的关键；等 28mb 全下完再露脸
+           在慢网上是几十秒的黑屏。
+           代价：后台的 GLTF 解析是同步大块，首屏之后可能有一两次轻微卡顿，
+           但仍然远好过继续黑屏。 */
+        if (i === 0) {
+          setActiveIndex(0);
+          applyCaption(0);
+          state.index = 0;
+          updateLayout();
+          measureTicks();
+          updateRuler(0);
+          warmCompile(w);      // 首帧前把 shader 编掉，否则撤层瞬间会掉一帧
+          reveal();
+        } else {
+          warmCompile(w);   // 后台编译：别等用户翻到它，那一帧才第一次编 shader
+          updateLayout();   // 槽位数量变了，新坐标先摆好（在屏外，看不见）
+        }
       }
 
-      return lang;
+      /* 三件都就位：槽位数量变过，摆位与标尺再对齐一次（画面此刻已经在跑） */
+      updateLayout();
+      measureTicks();
+      updateRuler(state.index);
     }
-
-    langButtons.forEach((btn) => {
-      btn.addEventListener('click', () => {
-        if (btn.dataset.lang === currentLang) return;
-        applyLang(btn.dataset.lang);
-        // 切语言也顺手涌一次电：让"状态变了"有画面回应
-        triggerSurge();
-      });
-    });
-
-    let savedLang = null;
-    try {
-      savedLang = localStorage.getItem(LANG_KEY);
-    } catch (e) { savedLang = null; }
-    applyLang(savedLang || 'en', true);
-
-    /* 键盘也能触发涌动（无障碍：不依赖鼠标） */
-    window.addEventListener('keydown', (ev) => {
-      if (ev.code !== 'Space' && ev.code !== 'Enter') return;
-      if (ev.target && ev.target.tagName === 'A') return;   // 让返回键正常跳转
-      ev.preventDefault();
-      triggerSurge();
-    });
-
     /* ==========================================================================
-       14. 启动
-       --------------------------------------------------------------------------
-       顺序很关键：
-         ① onResize() 先把 aspect / pixelRatio / uProjScale 算对
-         ② 空跑一次曲线 + 摆位，让首帧就有东西可画
-         ③ renderer.compile() 预编译着色器 —— 少这一步，载入层淡出的瞬间
-            会看到一帧空白（编译要几十到几百毫秒，正好卡在淡出上）
-         ④ 渲染首帧 → 淡出载入层 → clock 归零开始计时
+       12. 每帧 ————————————————————————————————————————————————————————————————
+       一帧的顺序是有依赖的：
+         翻页计时 → 蓄力插值 → 摆位 → 拾取 → 化尘时间轴 → 逐件摆动 → 标尺 → 画
+       摆位必须在拾取之前（碰撞球要跟着 group 的新位置走）。
        ========================================================================== */
 
-    function setProgress(p) {
-      elBar.style.transform = 'scaleX(' + p + ')';
+    const clock = new THREE.Clock(false);
+
+    /**
+     * 摆位：三件作品排在 x 轴上的环形槽位里。
+     * shift 是"整体平移"—— 一次翻页只让整条环走一格，槽位由模运算重算，
+     * 所以 03 → 01 的回绕和 01 → 02 走的是同一段代码。
+     */
+    function updateLayout() {
+      const W = state.W;
+      const tx = state.turning;
+      const shift = tx ? -tx.dir * W * easeInOut(clamp(tx.t / tx.dur, 0, 1)) : 0;
+
+      for (let i = 0; i < works.length; i++) {
+        const w = works[i];
+        const x = slotOf(i, state.index) * W + shift;
+        const d = Math.min(1, Math.abs(x) / W);      // 0 = 正中，1 = 一整屏外
+
+        w.group.position.x = x;
+        w.group.position.y = -0.34 * d * d;          // 两侧下沉：环形的联想
+        w.group.scale.setScalar(1 - 0.13 * d);       // 两侧缩小：纵深感
+        w.group.visible = Math.abs(x) < W - 0.001;   // 屏外整组不画
+        w.group.updateMatrixWorld(true);
+      }
     }
 
-    try {
-      onResize();
-      updateBend(0, 0);
-      updateSpine(0, bendPos);
-      placeBones(0, 0);
-      placeCord(0);
+    /* --------------------------------------------------------------------------
+       逐件：实体模型自转 + 拖拽后的惯性，照片什么都不做
+       --------------------------------------------------------------------------
+       角度存成"状态"（w.yaw / w.pitch），不是每帧现算：拖拽要能接着自转的
+       当前位置继续，自转也要能接住手松开时的角度。模型本身不发光、不溶解。
+       -------------------------------------------------------------------------- */
 
-      renderer.compile(scene, camera);
-      composer.render();
-    } catch (err) {
-      console.error(err);
-      fail('场景初始化失败：' + (err && err.message ? err.message : '未知错误'));
-      throw err;
+    function updateWork(w, dt) {
+      /* 照片：完全不动。贴图平面只有正面，转起来就是一面黑 —— 保持原样。 */
+      if (!w.orbit) {
+        w.spinRoot.rotation.set(w.def.rotX || 0, w.def.rotY || 0, 0);
+        w.spinRoot.updateMatrixWorld(true);
+        return;
+      }
+
+      /* 松手后剩下的角速度：指数衰减，抹到几乎为 0 就归零（别留一个永远
+         在转的极小值，那会让"静止"的画面一直在慢慢动）。 */
+      if (!w.dragging && (Math.abs(w.velYaw) > 1e-3 || Math.abs(w.velPitch) > 1e-3)) {
+        const k = Math.exp(-dt * CONFIG.orbit.damp);
+        w.yaw += w.velYaw * dt;
+        w.pitch = clamp(w.pitch + w.velPitch * dt, -CONFIG.orbit.maxPitch, CONFIG.orbit.maxPitch);
+        w.velYaw *= k;
+        w.velPitch *= k;
+        if (Math.abs(w.velYaw) < 1e-3) w.velYaw = 0;
+        if (Math.abs(w.velPitch) < 1e-3) w.velPitch = 0;
+
+        // 俯仰顶到限位就别再往里推：否则松手后会有一段"贴着天花板转"的怪感
+        if (Math.abs(w.pitch) >= CONFIG.orbit.maxPitch) w.velPitch = 0;
+      }
+
+      /* 自转：按住鼠标时不转（角度交给手），松手后从这个角度接着转下去。
+         系统开了"减少动态效果"就不自转，但拖拽照样有效（手势是用户自己要的）。 */
+      if (!w.dragging && !REDUCED) w.yaw += (w.def.spin || 0) * dt;
+
+      w.spinRoot.rotation.set(w.pitch, w.yaw, 0);
+      w.spinRoot.updateMatrixWorld(true);
+    }
+    /* --------------------------------------------------------------------------
+       主循环
+       -------------------------------------------------------------------------- */
+
+    function frame() {
+      requestAnimationFrame(frame);
+      if (!state.ready) return;
+
+      const dt = Math.min(0.05, clock.getDelta());
+
+      /* ① 翻页计时 */
+      const tx = state.turning;
+      if (tx) {
+        tx.t += dt;
+        const u = clamp(tx.t / tx.dur, 0, 1);
+
+        // 46% 处换读数与标题：这一刻入场方正好落在画面中央
+        if (!tx.swapped && u > 0.46) {
+          tx.swapped = true;
+          setActiveIndex(tx.to);
+          swapCaption(tx.to, true);
+        }
+        if (u >= 1) {
+          if (!tx.swapped) { setActiveIndex(tx.to); swapCaption(tx.to, false); }
+          state.index = tx.to;
+          state.turning = null;
+          state.accum = 0;
+        }
+      }
+
+      /* ② 蓄力：跟手（30/s）→ 停手 130ms 后回弹（慢一点，读得出"推了一下又回来"） */
+      if (!state.turning) {
+        const idle = (performance.now() - state.lastWheelAt) > CONFIG.wheel.idle;
+        if (idle) {
+          state.accum *= Math.exp(-dt * 4.5);      // 慢慢泄掉，别让零碎滚动攒成一次翻页
+          if (Math.abs(state.accum) < 0.002) state.accum = 0;
+        }
+        const goal = idle ? 0 : state.accum;
+        state.progress += (goal - state.progress) * (1 - Math.exp(-dt * (idle ? 9 : 30)));
+        if (Math.abs(state.progress) < 0.0005) state.progress = 0;
+      } else {
+        state.progress += (0 - state.progress) * (1 - Math.exp(-dt * 18));
+      }
+
+      /* ③ 摆位（必须在拾取之前） */
+      updateLayout();
+
+      /* ④ 拾取：翻页 / 拖拽 / 覆盖层打开时不参与（光标也不改） */
+      const busy = !!state.turning || !!state.drag || state.sheetWork !== null;
+      if (!busy) {
+        const hit = pickHover();
+        const hi = hit ? hit.index : -1;
+        if (hi !== state.hoverIndex) {
+          state.hoverIndex = hi;
+          document.body.classList.toggle('has-hover', hi >= 0);
+          setHoverCta(hi >= 0);
+          /* 光标自己说明能不能转：模型给 grab，照片仍是 pointer（只能点开） */
+          canvas.style.cursor = hi >= 0 ? (works[hi].orbit ? 'grab' : 'pointer') : '';
+        }
+      } else {
+        /* 拖拽 / 翻页途中标签只会碍事：先收掉并把 hoverIndex 归零，
+           这样松手 / 翻完之后下一帧重新拾取，标签自己会回来（光标也一起复位） */
+        setHoverCta(false);
+        if (state.hoverIndex >= 0) {
+          state.hoverIndex = -1;
+          document.body.classList.remove('has-hover');
+          if (!state.drag) canvas.style.cursor = '';
+        }
+      }
+
+      /* ⑤ 逐件 */
+      updateMorph(dt);                       // 化尘 / 重聚时间轴（只写 uFront）
+      for (let i = 0; i < works.length; i++) updateWork(works[i], dt);
+
+      /* ⑥ 标尺游标：平时 = index + 蓄力进度；翻页时 = from + dir * ease */
+      let rulerPos = state.index + state.progress * 0.62;
+      if (state.turning) {
+        const t = state.turning;
+        rulerPos = t.from + t.dir * easeInOut(clamp(t.t / t.dur, 0, 1));
+      }
+      updateRuler(rulerPos);
+
+      /* ⑦ 画 */
+      renderer.render(scene, camera);
+    }
+    /* ==========================================================================
+       13. 事件 / 启动 ————————————————————————————————————————————————————————
+       wheel 必须 passive:false（要 preventDefault 吃掉纵向滚动）；
+       touchmove 同理（滑动时不能让页面跟着橡皮筋）。
+       ========================================================================== */
+
+    window.addEventListener('wheel', onWheel, { passive: false });
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('pointermove', onPointerMove, { passive: true });
+    /* 指针离开窗口时没有下一帧去拾取：手动把悬停标签收掉 */
+    document.addEventListener('mouseleave', clearHover);
+    canvas.addEventListener('pointerdown', onPointerDown);
+    window.addEventListener('pointerup', onPointerUp);
+    window.addEventListener('pointercancel', onPointerUp);   // 指针被系统抢走时也要收尾
+    window.addEventListener('blur', function () {
+      // 切标签 / 切窗口时 pointerup 可能永远不来：把拖拽状态收掉，别卡在 grabbing
+      if (state.drag) { state.drag.work.dragging = false; state.drag = null; }
+      downAt = null;
+    });
+
+    canvas.addEventListener('touchstart', onTouchStart, { passive: true });
+    canvas.addEventListener('touchmove', onTouchMove, { passive: false });
+    canvas.addEventListener('touchend', onTouchEnd, { passive: true });
+    canvas.addEventListener('touchcancel', onTouchEnd, { passive: true });
+
+    elSheetBack.addEventListener('click', function () { closeSheet(); });
+    elSheet.addEventListener('click', function (ev) {
+      if (ev.target === elSheet) closeSheet();     // 点空白处也关
+    });
+
+    /* 标题下面的 VIEW PROJECT：桌面端它不可见（入口贴着光标走，点击落在画布上），
+       触摸端常驻 —— 点它就等于点当前这件作品（有 href 就去详情页）。 */
+    if (elCapCta) {
+      elCapCta.addEventListener('click', function (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        openWork(state.index);
+      });
     }
 
-    setProgress(1);
-    elLoader.classList.add('done');
+    /* 胶囊组件接管按钮外观。语言开关走 selectable + onSelect，
+       和首页完全同一套接法（选中态由组件统一写 is-active / aria-pressed）。 */
+    if (window.Capsule) {
+      langBtns.forEach(function (b) {
+        window.Capsule.bind(b, {
+          payload: { lang: b.getAttribute('data-lang') },
+          selectable: true,
+          selected: b.getAttribute('data-lang') === lang,
+          onSelect: function () { applyLang(b.getAttribute('data-lang'), true); },
+        });
+      });
 
-    clock.start();
-    started = true;
-    animate();
+      const navHome = document.getElementById('nav-home');
+      if (navHome) window.Capsule.bind(navHome);
+      if (elSheetBack) window.Capsule.bind(elSheetBack);
+    }
+
+    /* 另一个标签页（或首页）改了语言：这边跟着切。
+       storage 事件只在"别的文档"改动时触发，所以不会和本页自己写的那次打架。 */
+    window.addEventListener('storage', function (ev) {
+      if (ev.key === LANG_KEY && (ev.newValue === 'en' || ev.newValue === 'it')) {
+        applyLang(ev.newValue, false);
+      }
+    });
+
+    /* 切回标签页时把时钟的累积 delta 丢掉：否则第一帧的 dt 很大，
+       相位的"打散/聚拢"会在回来的一瞬间跳过去。 */
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden && state.ready) clock.getDelta();
+    });
+
+    boot();
+
   </script>
-</body>
-</html>
 
-  }
+</body>
+
+</html>

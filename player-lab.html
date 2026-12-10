@@ -1,0 +1,1941 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>PLAYER LAB · Four Frames</title>
+<meta name="description" content="Four video player frame studies — deep space, signal HUD, white cube and event horizon.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#02030a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=IBM+Plex+Mono:wght@300;400&family=Space+Grotesk:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  /* PLAYER LAB · FOUR FRAMES
+     长页测试：四个视频播放器外框方案。
+     背景按页面实际长度横向 100%，纵向用两张星空图 repeat-y。 */
+  :root {
+    --ink: #02030a;
+    --text: #eef5ff;
+    --muted: rgba(226, 238, 255, 0.58);
+    --dim: rgba(202, 220, 245, 0.34);
+    --line: rgba(150, 200, 255, 0.16);
+    --cyan: #7df9ff;
+    --blue: #5c8cff;
+    --violet: #b38cff;
+    --pink: #ff63d8;
+    --amber: #ffc274;
+    --paper: #eee9de;
+    --serif: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+    --sans: 'Space Grotesk', 'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    --mono: 'IBM Plex Mono', 'SFMono-Regular', Consolas, 'Courier New', monospace;
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --pad-x: clamp(24px, 7vw, 110px);
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--ink); scroll-behavior: smooth; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0;
+    overflow-x: hidden;
+    background: var(--ink);
+    color: var(--text);
+    font-family: var(--sans);
+    font-weight: 300;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    overscroll-behavior-y: none;
+  }
+  ::selection { background: var(--cyan); color: #02030a; }
+  a { color: inherit; }
+  button { font: inherit; }
+  .page { position: relative; min-height: 100vh; isolation: isolate; overflow-x: clip; }
+
+  /* ---------- 背景：星空图横向铺满 + 纵向重复 ---------- */
+  .bg {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    pointer-events: none;
+    background: var(--ink);
+  }
+  .bg__stars {
+    position: absolute;
+    inset: 0;
+    background-image:
+      url("asset/picture/starfield-a.jpg"),
+      url("asset/picture/starfield-b.jpg");
+    background-size: 100% auto;
+    background-repeat: repeat-y;
+    background-position: center top, center 42vh;
+    background-blend-mode: screen;
+    opacity: 0.92;
+  }
+  .bg::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 65% 44% at 78% 4%, rgba(62, 112, 255, 0.2), transparent 68%),
+      radial-gradient(ellipse 48% 38% at 8% 32%, rgba(164, 90, 255, 0.13), transparent 70%),
+      radial-gradient(ellipse 54% 40% at 68% 68%, rgba(0, 196, 228, 0.08), transparent 72%),
+      linear-gradient(180deg, rgba(2, 3, 10, 0.12) 0%, rgba(2, 3, 10, 0.52) 46%, rgba(2, 3, 10, 0.84) 100%);
+  }
+  .atmosphere {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background:
+      radial-gradient(ellipse 60% 42% at 72% -8%, rgba(58, 108, 255, 0.16), transparent 72%),
+      radial-gradient(ellipse 42% 34% at 8% 42%, rgba(172, 94, 255, 0.11), transparent 72%);
+    mix-blend-mode: screen;
+  }
+  .grain {
+    position: fixed;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    opacity: 0.24;
+    mix-blend-mode: soft-light;
+    background: repeating-linear-gradient(180deg, rgba(255,255,255,0.035) 0 1px, transparent 1px 4px);
+  }
+
+  /* ---------- 顶部滚动进度 / 固定页头 ---------- */
+  .scroll-progress {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 60;
+    height: 2px;
+    pointer-events: none;
+    background: rgba(255, 255, 255, 0.06);
+  }
+  .scroll-progress i {
+    display: block;
+    width: 100%;
+    height: 100%;
+    transform: scaleX(0);
+    transform-origin: 0 50%;
+    background: linear-gradient(90deg, var(--cyan), var(--violet), var(--pink));
+    box-shadow: 0 0 18px rgba(125, 249, 255, 0.55);
+  }
+  .lab-head {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 50;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 20px;
+    padding: 22px var(--pad-x);
+    font-family: var(--mono);
+    font-size: 9px;
+    font-weight: 300;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--muted);
+    border-bottom: 1px solid rgba(140, 190, 255, 0.1);
+    background: linear-gradient(180deg, rgba(2,3,10,0.74), rgba(2,3,10,0.18));
+    backdrop-filter: blur(12px) saturate(130%);
+    -webkit-backdrop-filter: blur(12px) saturate(130%);
+  }
+  .lab-back {
+    justify-self: start;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+    transition: color 0.25s ease, gap 0.25s ease;
+  }
+  .lab-back span { color: var(--cyan); transition: transform 0.25s ease; }
+  .lab-back:hover { color: var(--text); gap: 14px; }
+  .lab-back:hover span { transform: translateX(-3px); }
+  .lab-title {
+    margin: 0;
+    justify-self: center;
+    color: var(--text);
+    letter-spacing: 0.24em;
+  }
+  .lab-title em {
+    font-family: var(--serif);
+    font-size: 15px;
+    font-style: italic;
+    font-weight: 400;
+    letter-spacing: 0.02em;
+    color: var(--cyan);
+  }
+  .lab-meta { margin: 0; justify-self: end; color: var(--dim); }
+
+  /* ---------- 左侧竖向索引（桌面） ---------- */
+  .study-rail {
+    position: fixed;
+    z-index: 40;
+    left: clamp(18px, 2.8vw, 42px);
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    font-family: var(--mono);
+    font-size: 8px;
+    letter-spacing: 0.16em;
+    color: var(--dim);
+  }
+  .study-rail a {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+    color: inherit;
+    transition: color 0.25s ease;
+  }
+  .study-rail span { width: 16px; }
+  .study-rail i {
+    display: block;
+    width: 22px;
+    height: 1px;
+    background: currentColor;
+    opacity: 0.45;
+    transition: width 0.3s var(--ease), opacity 0.3s ease;
+  }
+  .study-rail b {
+    max-width: 0;
+    overflow: hidden;
+    font-weight: 400;
+    white-space: nowrap;
+    opacity: 0;
+    transition: max-width 0.35s var(--ease), opacity 0.25s ease;
+  }
+  .study-rail a:hover,
+  .study-rail a.is-active { color: var(--cyan); }
+  .study-rail a:hover b,
+  .study-rail a.is-active b { max-width: 120px; opacity: 1; }
+  .study-rail a.is-active i {
+    width: 36px;
+    opacity: 1;
+    box-shadow: 0 0 10px rgba(125, 249, 255, 0.5);
+  }
+
+  /* ---------- 通用排版 ---------- */
+  .eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    font-family: var(--mono);
+    font-size: 9px;
+    font-weight: 300;
+    line-height: 1.8;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .eyebrow span { color: var(--cyan); }
+  .eyebrow::before {
+    content: "";
+    display: block;
+    width: 22px;
+    height: 1px;
+    background: var(--cyan);
+    opacity: 0.6;
+  }
+
+  /* ---------- HERO ---------- */
+  .hero {
+    position: relative;
+    z-index: 3;
+    min-height: 100svh;
+    padding: clamp(116px, 16vh, 180px) var(--pad-x) clamp(36px, 6vh, 70px);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    overflow: hidden;
+  }
+  .hero__ghost {
+    position: absolute;
+    z-index: -1;
+    top: 14vh;
+    right: -3vw;
+    margin: 0;
+    font-family: var(--serif);
+    font-size: clamp(160px, 34vw, 540px);
+    font-style: italic;
+    font-weight: 300;
+    line-height: 0.7;
+    letter-spacing: -0.06em;
+    color: transparent;
+    -webkit-text-stroke: 1px rgba(146, 205, 255, 0.11);
+    user-select: none;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+  .hero__inner {
+    position: relative;
+    z-index: 2;
+    max-width: 1120px;
+    margin-top: auto;
+  }
+  .hero h1 {
+    margin: 22px 0 28px;
+    font-family: var(--serif);
+    font-size: clamp(80px, 14vw, 208px);
+    font-style: normal;
+    font-weight: 300;
+    line-height: 0.69;
+    letter-spacing: -0.045em;
+    text-shadow: 0 20px 90px rgba(0, 0, 0, 0.65);
+  }
+  .hero h1 em {
+    color: var(--cyan);
+    font-style: italic;
+    text-shadow: 0 0 30px rgba(125, 249, 255, 0.22), 0 20px 100px rgba(0, 0, 0, 0.7);
+  }
+  .hero__lede {
+    max-width: 590px;
+    margin: 0;
+    font-size: clamp(14px, 1.2vw, 17px);
+    line-height: 1.85;
+    color: var(--muted);
+  }
+  .hero__lede strong { color: var(--text); font-weight: 400; }
+  .hero__lede .cn {
+    display: block;
+    margin-top: 8px;
+    font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    font-size: 12px;
+    letter-spacing: 0.05em;
+    color: var(--dim);
+  }
+  .hero__foot {
+    position: relative;
+    z-index: 2;
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    align-items: end;
+    gap: 30px;
+    margin-top: clamp(44px, 8vh, 86px);
+    padding-top: 22px;
+    border-top: 1px solid var(--line);
+    font-family: var(--mono);
+    font-size: 8px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--dim);
+  }
+  .scroll-cue {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    color: var(--cyan);
+    text-decoration: none;
+    letter-spacing: 0.24em;
+  }
+  .scroll-cue i {
+    position: relative;
+    display: block;
+    width: 1px;
+    height: 34px;
+    background: linear-gradient(180deg, var(--cyan), transparent);
+    animation: cue 2.6s ease-in-out infinite;
+  }
+  @keyframes cue {
+    0%, 100% { transform: scaleY(0.4); transform-origin: top; opacity: 0.4; }
+    50% { transform: scaleY(1); transform-origin: top; opacity: 1; }
+  }
+  .hero__index {
+    position: absolute;
+    right: var(--pad-x);
+    bottom: clamp(120px, 18vh, 190px);
+    z-index: 2;
+    display: grid;
+    gap: 10px;
+    width: clamp(160px, 15vw, 220px);
+    font-family: var(--mono);
+    font-size: 8px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+  }
+  .hero__index a {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding-bottom: 7px;
+    border-bottom: 1px solid rgba(150, 200, 255, 0.12);
+    color: var(--dim);
+    text-decoration: none;
+    transition: color 0.25s ease, border-color 0.25s ease;
+  }
+  .hero__index a:hover { color: var(--cyan); border-color: rgba(125, 249, 255, 0.4); }
+
+  /* ---------- 研究区块 ---------- */
+  .study {
+    --accent: var(--cyan);
+    --accent-2: var(--violet);
+    position: relative;
+    z-index: 3;
+    min-height: 100svh;
+    padding: clamp(90px, 13vh, 160px) var(--pad-x);
+    display: grid;
+    grid-template-columns: minmax(210px, 292px) minmax(0, 1fr);
+    align-items: center;
+    gap: clamp(32px, 5vw, 84px);
+    border-top: 1px solid var(--line);
+  }
+  .study--orbital { --accent: #7df9ff; --accent-2: #b38cff; }
+  .study--hud { --accent: #7df9ff; --accent-2: #ff63d8; }
+  .study--cube { --accent: #eee9de; --accent-2: #ffc274; }
+  .study--horizon { --accent: #ffc274; --accent-2: #ff63d8; }
+
+  .study::before {
+    content: attr(data-no);
+    position: absolute;
+    z-index: -1;
+    left: 1.5vw;
+    bottom: 0.5vh;
+    font-family: var(--serif);
+    font-size: clamp(150px, 22vw, 340px);
+    font-weight: 300;
+    line-height: 0.7;
+    letter-spacing: -0.06em;
+    color: transparent;
+    -webkit-text-stroke: 1px rgba(150, 205, 255, 0.08);
+    pointer-events: none;
+    user-select: none;
+  }
+  .study > * { position: relative; z-index: 1; }
+  .study__head { max-width: 310px; }
+  .study__head .eyebrow span { color: var(--accent); }
+  .study__head .eyebrow::before { background: var(--accent); }
+  .study__head h2 {
+    margin: 24px 0 22px;
+    font-family: var(--serif);
+    font-size: clamp(44px, 4.7vw, 68px);
+    font-weight: 300;
+    line-height: 0.9;
+    letter-spacing: -0.035em;
+  }
+  .study__head h2 em {
+    display: block;
+    color: var(--accent);
+    font-style: italic;
+  }
+  .study__desc {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.9;
+    color: var(--muted);
+  }
+  .study__desc .cn {
+    display: block;
+    margin-top: 10px;
+    font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    font-size: 11px;
+    line-height: 1.8;
+    letter-spacing: 0.04em;
+    color: var(--dim);
+  }
+  .study__specs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 15px 18px;
+    margin: 28px 0 0;
+    padding-top: 18px;
+    border-top: 1px solid var(--line);
+  }
+  .study__specs div { min-width: 0; }
+  .study__specs dt {
+    margin: 0 0 5px;
+    font-family: var(--mono);
+    font-size: 7px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--dim);
+  }
+  .study__specs dd {
+    margin: 0;
+    font-family: var(--mono);
+    font-size: 9px;
+    line-height: 1.6;
+    color: var(--muted);
+  }
+  .stage { min-width: 0; width: 100%; }
+  .stage__caption {
+    display: flex;
+    gap: 14px;
+    margin: 22px 0 0;
+    padding-left: 2px;
+    font-family: var(--mono);
+    font-size: 8px;
+    line-height: 1.8;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--dim);
+  }
+  .stage__caption span { color: var(--accent); white-space: nowrap; }
+
+  /* ---------- 播放器通用结构 ---------- */
+  .frame {
+    --ui: rgba(238, 248, 255, 0.92);
+    --ui-dim: rgba(220, 236, 255, 0.46);
+    --frame-line: rgba(150, 205, 255, 0.24);
+    --frame-fill: rgba(4, 8, 18, 0.68);
+    position: relative;
+    width: 100%;
+    max-width: 1030px;
+    margin-inline: auto;
+    color: var(--ui);
+    isolation: isolate;
+  }
+  .screen {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    background: #000;
+    transform: translateZ(0);
+  }
+  .screen__video {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    background: #000;
+    cursor: pointer;
+    filter: saturate(0.85) contrast(1.04);
+  }
+  .screen__cover {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    display: grid;
+    place-items: center;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    color: inherit;
+    background:
+      radial-gradient(ellipse at center, rgba(4, 8, 18, 0.12), rgba(2, 4, 10, 0.58)),
+      linear-gradient(180deg, rgba(2, 4, 10, 0.1), rgba(2, 4, 10, 0.48));
+    cursor: pointer;
+    transition: opacity 0.35s ease, visibility 0.35s ease;
+  }
+  .screen__cover::before {
+    content: "";
+    position: absolute;
+    inset: 12%;
+    border: 1px solid rgba(218, 240, 255, 0.16);
+    pointer-events: none;
+    transition: inset 0.5s var(--ease), border-color 0.3s ease;
+  }
+  .screen__cover:hover::before { inset: 10%; border-color: rgba(125, 249, 255, 0.36); }
+  .screen__cover:focus-visible { outline: 1px solid var(--cyan); outline-offset: -6px; }
+  [data-player][data-state="playing"] .screen__cover,
+  [data-player][data-state="paused"] .screen__cover {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .start-orb {
+    position: relative;
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    width: clamp(68px, 8.4vw, 108px);
+    aspect-ratio: 1;
+    border: 1px solid rgba(218, 243, 255, 0.5);
+    border-radius: 50%;
+    background: rgba(2, 7, 16, 0.3);
+    box-shadow: 0 0 0 8px rgba(190, 232, 255, 0.03), 0 0 50px rgba(125, 249, 255, 0.14);
+    backdrop-filter: blur(7px);
+    -webkit-backdrop-filter: blur(7px);
+    transition: background 0.3s ease, border-color 0.3s ease, transform 0.35s var(--ease), box-shadow 0.35s ease;
+  }
+  .screen__cover:hover .start-orb {
+    transform: scale(1.07);
+    border-color: var(--cyan);
+    background: rgba(125, 249, 255, 0.1);
+    box-shadow: 0 0 0 12px rgba(190, 232, 255, 0.04), 0 0 70px rgba(125, 249, 255, 0.24);
+  }
+  .start-orb svg {
+    width: clamp(15px, 1.5vw, 21px);
+    height: auto;
+    margin-left: 4px;
+    fill: currentColor;
+  }
+  .cover__hint {
+    position: absolute;
+    left: 50%;
+    bottom: clamp(24px, 4vw, 44px);
+    transform: translateX(-50%);
+    font-family: var(--mono);
+    font-size: 7px;
+    letter-spacing: 0.26em;
+    color: rgba(230, 244, 255, 0.5);
+    white-space: nowrap;
+  }
+
+  /* ---------- 控制条 ---------- */
+  .controls {
+    position: absolute;
+    z-index: 8;
+    left: clamp(14px, 2.2vw, 26px);
+    right: clamp(14px, 2.2vw, 26px);
+    bottom: clamp(14px, 2.2vw, 26px);
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    min-height: 46px;
+    padding: 7px 9px 7px 12px;
+    border: 1px solid var(--frame-line);
+    border-radius: 999px;
+    background: var(--frame-fill);
+    backdrop-filter: blur(16px) saturate(130%);
+    -webkit-backdrop-filter: blur(16px) saturate(130%);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.24);
+    transition: opacity 0.3s ease, transform 0.3s var(--ease);
+  }
+  .ctl {
+    flex: 0 0 auto;
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: 1px solid rgba(218, 240, 255, 0.2);
+    border-radius: 50%;
+    background: rgba(220, 240, 255, 0.04);
+    color: var(--ui);
+    cursor: pointer;
+    transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+  }
+  .ctl:hover { color: var(--cyan); border-color: rgba(125, 249, 255, 0.55); background: rgba(125, 249, 255, 0.08); }
+  .ctl:focus-visible { outline: 1px solid var(--cyan); outline-offset: 2px; }
+  .ctl svg { width: 11px; height: 11px; fill: currentColor; }
+  .ctl .ico-pause, .ctl .ico-compress { display: none; }
+  [data-player][data-state="playing"] .ctl .ico-pause { display: block; }
+  [data-player][data-state="playing"] .ctl .ico-play { display: none; }
+  [data-player].is-fullscreen .ctl .ico-compress { display: block; }
+  [data-player].is-fullscreen .ctl .ico-expand { display: none; }
+
+  .timeline {
+    flex: 1 1 auto;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+  }
+  .time {
+    flex: 0 0 auto;
+    min-width: 72px;
+    font-family: var(--mono);
+    font-size: 8px;
+    letter-spacing: 0.08em;
+    color: var(--ui-dim);
+    font-variant-numeric: tabular-nums;
+  }
+  .track {
+    position: relative;
+    flex: 1 1 auto;
+    height: 2px;
+    overflow: hidden;
+    background: rgba(225, 242, 255, 0.18);
+  }
+  .track i {
+    display: block;
+    width: 100%;
+    height: 100%;
+    transform: scaleX(0);
+    transform-origin: 0 50%;
+    background: var(--accent);
+    box-shadow: 0 0 10px var(--accent);
+  }
+
+  /* ============================================================
+     01 · ORBITAL HALO / 深空轨道
+     ============================================================ */
+  .frame--orbital {
+    padding: clamp(10px, 1.5vw, 18px);
+    border-radius: clamp(22px, 2.4vw, 34px);
+  }
+  .frame--orbital::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border: 1px solid rgba(140, 210, 255, 0.3);
+    border-radius: inherit;
+    background:
+      linear-gradient(145deg, rgba(125, 249, 255, 0.08), transparent 28%),
+      linear-gradient(315deg, rgba(179, 140, 255, 0.08), transparent 34%),
+      rgba(3, 7, 16, 0.68);
+    box-shadow:
+      inset 0 0 50px rgba(90, 170, 255, 0.06),
+      0 0 80px rgba(80, 150, 255, 0.13),
+      0 35px 90px rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+  .frame--orbital .screen {
+    border-radius: clamp(14px, 1.7vw, 23px);
+    box-shadow: inset 0 0 70px rgba(0, 0, 0, 0.45);
+  }
+  .frame--orbital .screen::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    pointer-events: none;
+    background:
+      linear-gradient(90deg, rgba(125, 249, 255, 0.08), transparent 13%, transparent 87%, rgba(179, 140, 255, 0.08)),
+      radial-gradient(ellipse at 50% 50%, transparent 48%, rgba(1, 3, 10, 0.4));
+    mix-blend-mode: screen;
+  }
+  .frame--orbital .screen__cover::before {
+    inset: 8%;
+    border-radius: 50%;
+    border-color: rgba(160, 225, 255, 0.18);
+    box-shadow: 0 0 80px rgba(125, 249, 255, 0.04);
+  }
+  .frame--orbital .screen__cover:hover::before {
+    inset: 7%;
+    border-color: rgba(125, 249, 255, 0.34);
+  }
+  .frame--orbital .controls {
+    background: rgba(4, 10, 21, 0.6);
+    border-color: rgba(145, 215, 255, 0.26);
+    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.35), 0 0 24px rgba(125, 249, 255, 0.06);
+  }
+  .frame--orbital .cover__hint { color: rgba(183, 240, 255, 0.68); }
+
+  .halo {
+    position: absolute;
+    z-index: -2;
+    left: 50%;
+    top: 50%;
+    width: 111%;
+    height: 142%;
+    transform: translate(-50%, -50%) rotate(-9deg);
+    border: 1px solid rgba(125, 249, 255, 0.18);
+    border-radius: 50%;
+    pointer-events: none;
+    animation: haloDrift 26s ease-in-out infinite alternate;
+  }
+  .halo--b {
+    width: 121%;
+    height: 162%;
+    transform: translate(-50%, -50%) rotate(12deg);
+    border-color: rgba(179, 140, 255, 0.15);
+    animation-duration: 34s;
+    animation-direction: alternate-reverse;
+  }
+  .halo--c {
+    width: 103%;
+    height: 120%;
+    border-color: rgba(125, 249, 255, 0.08);
+    transform: translate(-50%, -50%) rotate(-2deg);
+    animation-duration: 20s;
+  }
+  .halo::before,
+  .halo::after {
+    content: "";
+    position: absolute;
+    border-radius: 50%;
+    background: var(--cyan);
+    box-shadow: 0 0 14px 3px rgba(125, 249, 255, 0.45);
+  }
+  .halo::before { width: 4px; height: 4px; top: 12%; left: 19%; }
+  .halo::after { width: 3px; height: 3px; right: 9%; bottom: 25%; background: var(--violet); box-shadow: 0 0 14px 3px rgba(179, 140, 255, 0.4); }
+  .halo--b::before { top: auto; left: auto; right: 18%; bottom: 14%; }
+  .halo--b::after { left: 11%; bottom: auto; top: 28%; }
+  @keyframes haloDrift {
+    from { transform: translate(-50%, -50%) rotate(-9deg) scale(0.985); }
+    to { transform: translate(-50%, -50%) rotate(1deg) scale(1.015); }
+  }
+
+  .orbital-tag {
+    position: absolute;
+    z-index: 6;
+    top: clamp(24px, 3vw, 38px);
+    left: clamp(22px, 3.2vw, 42px);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--mono);
+    font-size: 7px;
+    line-height: 1.6;
+    letter-spacing: 0.22em;
+    color: rgba(208, 240, 255, 0.55);
+    pointer-events: none;
+  }
+  .orbital-tag b {
+    display: block;
+    width: 5px;
+    height: 5px;
+    border: 1px solid var(--cyan);
+    border-radius: 50%;
+    box-shadow: 0 0 10px rgba(125, 249, 255, 0.6);
+  }
+  .orbital-coord {
+    position: absolute;
+    z-index: 6;
+    top: clamp(24px, 3vw, 38px);
+    right: clamp(22px, 3.2vw, 42px);
+    font-family: var(--mono);
+    font-size: 7px;
+    line-height: 1.6;
+    letter-spacing: 0.16em;
+    text-align: right;
+    color: rgba(208, 240, 255, 0.4);
+    pointer-events: none;
+  }
+
+  /* ============================================================
+     02 · SIGNAL HUD / 信号界面
+     ============================================================ */
+  .frame--hud {
+    padding: clamp(7px, 1vw, 11px);
+    background: linear-gradient(135deg, rgba(125, 249, 255, 0.6), rgba(255, 99, 216, 0.25) 46%, rgba(125, 249, 255, 0.34));
+    clip-path: polygon(0 26px, 26px 0, calc(100% - 72px) 0, 100% 72px, 100% calc(100% - 26px), calc(100% - 26px) 100%, 72px 100%, 0 calc(100% - 72px));
+    filter: drop-shadow(0 24px 55px rgba(0, 0, 0, 0.5)) drop-shadow(0 0 32px rgba(60, 200, 255, 0.08));
+  }
+  .frame--hud::before {
+    content: "";
+    position: absolute;
+    inset: 1px;
+    z-index: -1;
+    background: rgba(3, 7, 12, 0.94);
+    clip-path: inherit;
+  }
+  .frame--hud .screen {
+    clip-path: polygon(0 22px, 22px 0, calc(100% - 64px) 0, 100% 64px, 100% calc(100% - 20px), calc(100% - 20px) 100%, 64px 100%, 0 calc(100% - 64px));
+  }
+  .frame--hud .screen::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    pointer-events: none;
+    background:
+      repeating-linear-gradient(180deg, rgba(150, 240, 255, 0.06) 0 1px, transparent 1px 4px),
+      linear-gradient(90deg, rgba(125, 249, 255, 0.12), transparent 18%, transparent 82%, rgba(255, 99, 216, 0.08)),
+      radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(0, 3, 9, 0.55));
+    mix-blend-mode: screen;
+  }
+  .frame--hud .screen__video { filter: saturate(0.6) contrast(1.16) brightness(0.88); }
+  .frame--hud .screen__cover {
+    background:
+      linear-gradient(90deg, rgba(3, 10, 18, 0.62), transparent 32%, transparent 68%, rgba(3, 10, 18, 0.62)),
+      radial-gradient(ellipse at center, rgba(4, 12, 20, 0.12), rgba(2, 5, 10, 0.55));
+  }
+  .frame--hud .screen__cover::before {
+    inset: 9% 7%;
+    border-color: rgba(125, 249, 255, 0.2);
+    box-shadow: inset 0 0 45px rgba(125, 249, 255, 0.03);
+  }
+  .frame--hud .start-orb {
+    width: clamp(88px, 9vw, 124px);
+    aspect-ratio: 1.65;
+    border-radius: 0;
+    clip-path: polygon(10% 0, 100% 0, 100% 74%, 88% 100%, 0 100%, 0 26%);
+    background: rgba(3, 12, 19, 0.55);
+    border-color: rgba(125, 249, 255, 0.48);
+    box-shadow: 0 0 35px rgba(125, 249, 255, 0.1);
+  }
+  .frame--hud .start-orb svg { margin-left: 2px; }
+  .frame--hud .cover__hint { color: rgba(125, 249, 255, 0.55); }
+  .frame--hud .controls {
+    left: clamp(20px, 2.6vw, 34px);
+    right: clamp(20px, 2.6vw, 34px);
+    bottom: clamp(20px, 2.8vw, 32px);
+    border-radius: 0;
+    border-color: rgba(125, 249, 255, 0.3);
+    background: rgba(2, 7, 12, 0.78);
+    clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
+    box-shadow: 0 0 26px rgba(125, 249, 255, 0.06);
+  }
+  .frame--hud .ctl { border-radius: 0; border-color: rgba(125, 249, 255, 0.24); }
+  .frame--hud .track {
+    height: 4px;
+    background:
+      repeating-linear-gradient(90deg, rgba(125, 249, 255, 0.3) 0 1px, transparent 1px 12px),
+      rgba(125, 249, 255, 0.08);
+  }
+  .frame--hud .track i {
+    background: linear-gradient(90deg, var(--cyan), var(--pink));
+    box-shadow: 0 0 12px rgba(125, 249, 255, 0.6);
+  }
+  .frame--hud .time { color: rgba(125, 249, 255, 0.62); }
+
+  .hud-tag {
+    position: absolute;
+    z-index: 7;
+    top: clamp(22px, 3vw, 34px);
+    left: clamp(32px, 4vw, 52px);
+    font-family: var(--mono);
+    font-size: 7px;
+    line-height: 1.7;
+    letter-spacing: 0.2em;
+    color: rgba(200, 245, 255, 0.6);
+    pointer-events: none;
+  }
+  .hud-tag strong {
+    display: block;
+    color: var(--cyan);
+    font-weight: 400;
+    letter-spacing: 0.3em;
+  }
+  .hud-status {
+    position: absolute;
+    z-index: 7;
+    top: clamp(22px, 3vw, 34px);
+    right: clamp(32px, 4vw, 52px);
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-family: var(--mono);
+    font-size: 7px;
+    letter-spacing: 0.18em;
+    color: rgba(255, 99, 216, 0.78);
+    pointer-events: none;
+  }
+  .hud-status::before {
+    content: "";
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--pink);
+    box-shadow: 0 0 9px rgba(255, 99, 216, 0.8);
+    animation: statusBlink 2s steps(1, end) infinite;
+  }
+  @keyframes statusBlink { 50% { opacity: 0.18; } }
+  .hud-side {
+    position: absolute;
+    z-index: 7;
+    top: 50%;
+    transform: translateY(-50%);
+    font-family: var(--mono);
+    font-size: 6px;
+    line-height: 1.8;
+    letter-spacing: 0.26em;
+    writing-mode: vertical-rl;
+    color: rgba(180, 235, 255, 0.35);
+    pointer-events: none;
+  }
+  .hud-side--l { left: clamp(28px, 3.4vw, 44px); }
+  .hud-side--r { right: clamp(28px, 3.4vw, 44px); transform: translateY(-50%) rotate(180deg); }
+
+  /* ============================================================
+     03 · WHITE CUBE / 白盒美术馆
+     ============================================================ */
+  .frame--cube {
+    --ui: #121212;
+    --ui-dim: rgba(18, 18, 18, 0.55);
+    --frame-line: rgba(18, 18, 18, 0.24);
+    --frame-fill: transparent;
+    padding: clamp(38px, 5.4vw, 58px) clamp(20px, 4.4vw, 58px) clamp(80px, 7vw, 100px);
+    background:
+      repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.014) 0 1px, transparent 1px 3px),
+      linear-gradient(135deg, #f5f1e8, var(--paper) 52%, #e8e2d5);
+    box-shadow: 0 38px 100px rgba(0, 0, 0, 0.62), 0 1px 0 rgba(255, 255, 255, 0.72) inset;
+    border-radius: 2px;
+  }
+  .frame--cube::before {
+    content: "";
+    position: absolute;
+    inset: 10px;
+    z-index: 0;
+    border: 1px solid rgba(18, 18, 18, 0.15);
+    pointer-events: none;
+  }
+  .frame--cube .screen {
+    z-index: 1;
+    border-radius: 0;
+    outline: 1px solid rgba(18, 18, 18, 0.15);
+    box-shadow: 0 22px 45px rgba(24, 20, 14, 0.2);
+  }
+  .frame--cube .screen__video { filter: saturate(0.62) contrast(1.06) sepia(0.06); }
+  .frame--cube .screen__cover {
+    background:
+      linear-gradient(180deg, rgba(248, 243, 233, 0.04), rgba(8, 7, 5, 0.34)),
+      radial-gradient(ellipse at center, transparent 30%, rgba(8, 7, 5, 0.28));
+  }
+  .frame--cube .screen__cover::before {
+    inset: 14px;
+    border-color: rgba(246, 239, 226, 0.5);
+    box-shadow: none;
+  }
+  .frame--cube .screen__cover:hover::before {
+    inset: 10px;
+    border-color: rgba(246, 239, 226, 0.8);
+  }
+  .frame--cube .start-orb {
+    width: clamp(66px, 7vw, 86px);
+    border: 1px solid rgba(246, 239, 226, 0.3);
+    background: rgba(12, 11, 9, 0.9);
+    color: var(--paper);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.36);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  .frame--cube .screen__cover:hover .start-orb {
+    transform: scale(1.04);
+    border-color: rgba(246, 239, 226, 0.9);
+    background: #0b0a08;
+    box-shadow: 0 16px 38px rgba(0, 0, 0, 0.46);
+  }
+  .frame--cube .cover__hint {
+    bottom: 26px;
+    color: rgba(246, 239, 226, 0.68);
+    letter-spacing: 0.22em;
+  }
+  .frame--cube .controls {
+    left: clamp(20px, 4.4vw, 58px);
+    right: clamp(20px, 4.4vw, 58px);
+    bottom: clamp(22px, 3.6vw, 34px);
+    min-height: 34px;
+    padding: 8px 0 0;
+    border: 0;
+    border-top: 1px solid rgba(18, 18, 18, 0.25);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  .frame--cube .ctl {
+    width: 27px;
+    height: 27px;
+    border-color: rgba(18, 18, 18, 0.34);
+    background: transparent;
+  }
+  .frame--cube .ctl:hover { color: var(--paper); border-color: #111; background: #111; }
+  .frame--cube .ctl svg { width: 9px; height: 9px; }
+  .frame--cube .time {
+    min-width: 68px;
+    font-size: 7px;
+    color: rgba(18, 18, 18, 0.58);
+  }
+  .frame--cube .track { height: 1px; background: rgba(18, 18, 18, 0.3); }
+  .frame--cube .track i { background: #111; box-shadow: none; }
+
+  .cube-label {
+    position: absolute;
+    z-index: 2;
+    top: clamp(16px, 2.3vw, 24px);
+    left: clamp(20px, 2.5vw, 30px);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--mono);
+    font-size: 7px;
+    letter-spacing: 0.2em;
+    color: rgba(18, 18, 18, 0.54);
+    pointer-events: none;
+  }
+  .cube-label::before {
+    content: "";
+    width: 5px;
+    height: 5px;
+    border: 1px solid rgba(18, 18, 18, 0.6);
+    transform: rotate(45deg);
+  }
+  .cube-edition {
+    position: absolute;
+    z-index: 2;
+    top: clamp(16px, 2.3vw, 24px);
+    right: clamp(20px, 2.5vw, 30px);
+    font-family: var(--mono);
+    font-size: 7px;
+    letter-spacing: 0.18em;
+    color: rgba(18, 18, 18, 0.4);
+    pointer-events: none;
+  }
+
+  /* ============================================================
+     04 · EVENT HORIZON / 事件视界
+     ============================================================ */
+  .frame--horizon { padding: 0; }
+  .frame--horizon::before {
+    content: "";
+    position: absolute;
+    z-index: -2;
+    left: 50%;
+    top: 50%;
+    width: 121%;
+    aspect-ratio: 2.15 / 1;
+    transform: translate(-50%, -50%) rotate(-8deg);
+    border: 1px solid rgba(255, 194, 116, 0.2);
+    border-radius: 50%;
+    box-shadow: 0 0 70px rgba(255, 140, 70, 0.07);
+    pointer-events: none;
+  }
+  .horizon-ring {
+    position: absolute;
+    z-index: -1;
+    left: 50%;
+    top: 50%;
+    width: 118%;
+    height: 138%;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    background: conic-gradient(
+      from 18deg,
+      transparent 0 8%,
+      rgba(255, 167, 92, 0.52) 16%,
+      rgba(255, 99, 126, 0.22) 24%,
+      transparent 33% 57%,
+      rgba(92, 140, 255, 0.34) 70%,
+      transparent 80%
+    );
+    filter: blur(18px);
+    opacity: 0.6;
+    animation: horizonSpin 40s linear infinite;
+    pointer-events: none;
+  }
+  .horizon-ring--fine {
+    width: 124%;
+    height: 148%;
+    background: none;
+    border: 1px solid rgba(255, 194, 116, 0.16);
+    filter: none;
+    opacity: 0.8;
+    animation-duration: 28s;
+    animation-direction: reverse;
+  }
+  @keyframes horizonSpin { to { transform: translate(-50%, -50%) rotate(360deg); } }
+  .frame--horizon .screen {
+    border-radius: 42% / 20%;
+    outline: 1px solid rgba(255, 194, 116, 0.32);
+    outline-offset: -1px;
+    box-shadow:
+      0 0 0 10px rgba(255, 190, 110, 0.018),
+      0 0 70px rgba(255, 150, 80, 0.14),
+      0 0 140px rgba(90, 130, 255, 0.12),
+      0 38px 90px rgba(0, 0, 0, 0.5);
+  }
+  .frame--horizon .screen::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    pointer-events: none;
+    background:
+      radial-gradient(ellipse at 50% 48%, transparent 40%, rgba(1, 2, 8, 0.42) 100%),
+      linear-gradient(180deg, rgba(255, 180, 90, 0.04), transparent 26%, transparent 70%, rgba(255, 90, 120, 0.04));
+    mix-blend-mode: screen;
+  }
+  .frame--horizon .screen__cover {
+    background:
+      radial-gradient(ellipse at center, rgba(255, 170, 90, 0.05), transparent 34%, rgba(1, 2, 8, 0.46)),
+      linear-gradient(180deg, rgba(2, 3, 9, 0.2), rgba(2, 3, 9, 0.4));
+  }
+  .frame--horizon .screen__cover::before {
+    inset: 13% 18%;
+    border-color: rgba(255, 201, 128, 0.2);
+    border-radius: 50%;
+    box-shadow: 0 0 90px rgba(255, 156, 74, 0.06);
+  }
+  .frame--horizon .start-orb {
+    width: clamp(80px, 9vw, 110px);
+    border-color: rgba(255, 205, 138, 0.52);
+    background: rgba(8, 4, 7, 0.56);
+    box-shadow:
+      0 0 0 9px rgba(255, 180, 100, 0.025),
+      0 0 60px rgba(255, 138, 75, 0.24),
+      inset 0 0 30px rgba(255, 180, 100, 0.06);
+  }
+  .frame--horizon .screen__cover:hover .start-orb {
+    border-color: var(--amber);
+    background: rgba(255, 154, 80, 0.12);
+    box-shadow:
+      0 0 0 14px rgba(255, 180, 100, 0.03),
+      0 0 84px rgba(255, 138, 75, 0.38),
+      inset 0 0 34px rgba(255, 180, 100, 0.1);
+  }
+  .frame--horizon .cover__hint { color: rgba(255, 213, 155, 0.64); }
+  .frame--horizon .controls {
+    left: 50%;
+    right: auto;
+    bottom: clamp(20px, 3vw, 30px);
+    width: min(76%, 620px);
+    transform: translateX(-50%);
+    border-color: rgba(255, 194, 116, 0.24);
+    background: rgba(8, 5, 10, 0.6);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.32), 0 0 24px rgba(255, 160, 80, 0.05);
+  }
+  .frame--horizon .ctl { border-color: rgba(255, 210, 150, 0.22); }
+  .frame--horizon .ctl:hover {
+    color: var(--amber);
+    border-color: rgba(255, 194, 116, 0.6);
+    background: rgba(255, 170, 90, 0.08);
+  }
+  .frame--horizon .time { color: rgba(255, 217, 165, 0.54); }
+  .frame--horizon .track { background: rgba(255, 205, 145, 0.2); }
+  .frame--horizon .track i {
+    background: linear-gradient(90deg, var(--amber), var(--pink));
+    box-shadow: 0 0 10px rgba(255, 170, 90, 0.6);
+  }
+
+  .horizon-tag {
+    position: absolute;
+    z-index: 7;
+    top: clamp(30px, 4.2vw, 50px);
+    left: clamp(42px, 6vw, 74px);
+    font-family: var(--mono);
+    font-size: 7px;
+    line-height: 1.7;
+    letter-spacing: 0.24em;
+    color: rgba(255, 221, 172, 0.58);
+    pointer-events: none;
+  }
+  .horizon-tag strong {
+    display: block;
+    color: var(--amber);
+    font-weight: 400;
+    letter-spacing: 0.28em;
+  }
+  .horizon-index {
+    position: absolute;
+    z-index: 7;
+    right: clamp(42px, 6vw, 74px);
+    top: 50%;
+    transform: translateY(-50%);
+    font-family: var(--mono);
+    font-size: 6px;
+    line-height: 1.9;
+    letter-spacing: 0.2em;
+    text-align: right;
+    color: rgba(255, 221, 172, 0.32);
+    pointer-events: none;
+  }
+
+  /* ---------- 全屏 ---------- */
+  .frame:fullscreen,
+  .frame:-webkit-full-screen {
+    width: 100vw;
+    height: 100vh;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: #000;
+    clip-path: none;
+    filter: none;
+    box-shadow: none;
+  }
+  .frame:fullscreen .screen,
+  .frame:-webkit-full-screen .screen {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    aspect-ratio: auto;
+    border-radius: 0;
+    outline: 0;
+    clip-path: none;
+    box-shadow: none;
+  }
+  .frame:fullscreen .screen__video,
+  .frame:-webkit-full-screen .screen__video { object-fit: contain; }
+  .frame:fullscreen .halo,
+  .frame:fullscreen .horizon-ring,
+  .frame:fullscreen .orbital-tag,
+  .frame:fullscreen .orbital-coord,
+  .frame:fullscreen .hud-tag,
+  .frame:fullscreen .hud-status,
+  .frame:fullscreen .hud-side,
+  .frame:fullscreen .cube-label,
+  .frame:fullscreen .cube-edition,
+  .frame:fullscreen .horizon-tag,
+  .frame:fullscreen .horizon-index,
+  .frame:-webkit-full-screen .halo,
+  .frame:-webkit-full-screen .horizon-ring { display: none; }
+  .frame--orbital:fullscreen::before,
+  .frame--orbital:-webkit-full-screen::before,
+  .frame--cube:fullscreen::before,
+  .frame--cube:-webkit-full-screen::before { display: none; }
+  .frame:fullscreen .controls,
+  .frame:-webkit-full-screen .controls {
+    left: clamp(16px, 4vw, 54px);
+    right: clamp(16px, 4vw, 54px);
+    bottom: clamp(16px, 4vh, 40px);
+    width: auto;
+    transform: none;
+    border-radius: 999px;
+    padding: 9px 12px 9px 14px;
+    background: rgba(4, 8, 16, 0.68);
+    border-color: rgba(210, 238, 255, 0.24);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    clip-path: none;
+  }
+  .frame:fullscreen .ctl,
+  .frame:-webkit-full-screen .ctl {
+    border-radius: 50%;
+    color: rgba(238, 248, 255, 0.92);
+    border-color: rgba(218, 240, 255, 0.22);
+    background: rgba(220, 240, 255, 0.04);
+  }
+  .frame:fullscreen .time,
+  .frame:-webkit-full-screen .time { color: rgba(220, 236, 255, 0.6); }
+  .frame:fullscreen .track,
+  .frame:-webkit-full-screen .track { height: 2px; background: rgba(225, 242, 255, 0.2); }
+  .frame:fullscreen .track i,
+  .frame:-webkit-full-screen .track i { background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+  .frame--cube:fullscreen .screen__video,
+  .frame--cube:-webkit-full-screen .screen__video { filter: none; }
+
+  /* ---------- 结尾 ---------- */
+  .lab-outro {
+    position: relative;
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 72svh;
+    padding: clamp(90px, 14vh, 150px) var(--pad-x) clamp(34px, 5vh, 56px);
+    border-top: 1px solid var(--line);
+  }
+  .lab-outro h2 {
+    max-width: 900px;
+    margin: 22px 0 0;
+    font-family: var(--serif);
+    font-size: clamp(52px, 8vw, 120px);
+    font-weight: 300;
+    line-height: 0.82;
+    letter-spacing: -0.045em;
+  }
+  .lab-outro h2 em { color: var(--cyan); font-style: italic; }
+  .lab-outro p {
+    max-width: 520px;
+    margin: 26px 0 0;
+    font-size: 13px;
+    line-height: 1.9;
+    color: var(--muted);
+  }
+  .lab-outro p .cn {
+    display: block;
+    margin-top: 9px;
+    font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    font-size: 11px;
+    color: var(--dim);
+  }
+  .lab-outro__foot {
+    display: flex;
+    justify-content: space-between;
+    gap: 24px;
+    align-items: end;
+    margin-top: 70px;
+    padding-top: 20px;
+    border-top: 1px solid var(--line);
+    font-family: var(--mono);
+    font-size: 8px;
+    line-height: 1.8;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--dim);
+  }
+  .lab-outro__foot a {
+    color: var(--cyan);
+    text-decoration: none;
+    transition: color 0.25s ease;
+  }
+  .lab-outro__foot a:hover { color: var(--text); }
+
+  /* ---------- 响应式 ---------- */
+  @media (max-width: 1180px) {
+    .hero__index { display: none; }
+    .study { grid-template-columns: minmax(200px, 250px) minmax(0, 1fr); gap: 36px; }
+    .study__head h2 { font-size: clamp(40px, 4.8vw, 58px); }
+  }
+
+  /* 桌面左侧索引：宽屏保留名称，窄桌面压缩为刻度，避免压住正文。 */
+  @media (min-width: 1281px) {
+    .hero,
+    .study,
+    .lab-outro { padding-left: max(var(--pad-x), 220px); }
+  }
+
+  @media (min-width: 1001px) and (max-width: 1280px) {
+    .study-rail { left: 12px; gap: 14px; }
+    .study-rail a { gap: 8px; }
+    .study-rail span { width: 14px; }
+    .study-rail i { width: 18px; }
+    .study-rail a.is-active i { width: 28px; }
+    .study-rail b { display: none; }
+  }
+
+  @media (max-width: 1000px) {
+    .study-rail { display: none; }
+    .study {
+      grid-template-columns: 1fr;
+      align-items: start;
+      gap: clamp(38px, 6vw, 56px);
+      min-height: auto;
+      padding-top: clamp(100px, 14vh, 140px);
+      padding-bottom: clamp(80px, 12vh, 130px);
+    }
+    .study__head { max-width: 660px; }
+    .study__head h2 { font-size: clamp(46px, 7.4vw, 72px); }
+    .study__desc { max-width: 560px; }
+    .study__specs { max-width: 420px; }
+    .frame { max-width: 100%; }
+  }
+
+  @media (max-width: 720px) {
+    :root { --pad-x: 20px; }
+    .lab-head {
+      grid-template-columns: 1fr auto;
+      gap: 12px;
+      padding: 16px var(--pad-x);
+      font-size: 8px;
+    }
+    .lab-meta { display: none; }
+    .lab-title { justify-self: end; font-size: 8px; }
+    .lab-title em { font-size: 13px; }
+    .hero { padding-top: 110px; }
+    .hero__ghost { top: 20vh; font-size: 52vw; opacity: 0.7; }
+    .hero h1 { font-size: clamp(66px, 20vw, 120px); }
+    .hero__lede { max-width: 92%; font-size: 13px; }
+    .hero__foot {
+      grid-template-columns: 1fr auto;
+      gap: 18px;
+      margin-top: 54px;
+      padding-top: 16px;
+    }
+    .hero__foot > span:last-child { display: none; }
+    .scroll-cue { font-size: 7px; }
+    .study { padding-inline: var(--pad-x); }
+    .study__head h2 { margin-top: 18px; margin-bottom: 16px; }
+    .study__specs { margin-top: 22px; }
+    .stage__caption { margin-top: 16px; font-size: 7px; }
+    .frame--orbital { padding: 7px; border-radius: 18px; }
+    .frame--orbital .screen { border-radius: 11px; }
+    .frame--hud { padding: 6px; }
+    .frame--cube { padding: 28px 12px 64px; }
+    .frame--cube::before { inset: 6px; }
+    .cube-label { top: 11px; left: 12px; font-size: 6px; }
+    .cube-edition { top: 11px; right: 12px; font-size: 6px; }
+    .frame--cube .screen__cover::before { inset: 8px; }
+    .frame--cube .screen__cover:hover::before { inset: 6px; }
+    .frame--cube .controls { left: 12px; right: 12px; bottom: 18px; }
+    .frame--cube .time { min-width: 62px; }
+    .controls {
+      left: 9px;
+      right: 9px;
+      bottom: 9px;
+      gap: 7px;
+      min-height: 40px;
+      padding: 5px 7px 5px 8px;
+    }
+    .ctl { width: 27px; height: 27px; }
+    .ctl svg { width: 10px; height: 10px; }
+    .timeline { gap: 8px; }
+    .time { min-width: 64px; font-size: 7px; }
+    .cover__hint { bottom: 18px; font-size: 6px; letter-spacing: 0.16em; }
+    .frame--horizon .controls { width: 82%; bottom: 16px; }
+    .horizon-tag { top: 24px; left: 32px; font-size: 6px; }
+    .horizon-index { right: 32px; font-size: 5px; }
+    .orbital-tag, .orbital-coord, .hud-tag, .hud-status { top: 18px; }
+    .orbital-tag { left: 18px; font-size: 6px; }
+    .orbital-coord { right: 18px; font-size: 6px; }
+    .hud-tag { left: 22px; font-size: 6px; }
+    .hud-status { right: 22px; font-size: 6px; }
+    .hud-side { display: none; }
+    .lab-outro { min-height: 62svh; }
+    .lab-outro__foot { margin-top: 50px; font-size: 7px; flex-wrap: wrap; }
+  }
+
+  @media (max-width: 480px) {
+    .lab-back { gap: 7px; }
+    .lab-back span { font-size: 11px; }
+    .hero h1 { font-size: clamp(60px, 21vw, 94px); }
+    .hero__lede .cn { font-size: 10px; }
+    .study__head h2 { font-size: clamp(40px, 12vw, 58px); }
+    .study__desc { font-size: 12px; }
+    .study__specs { gap: 12px 14px; }
+    .study__specs dd { font-size: 8px; }
+    .stage__caption { display: block; }
+    .stage__caption span { display: block; margin-bottom: 3px; }
+    .start-orb { width: 58px; }
+    .cover__hint { display: none; }
+    .time { min-width: 56px; font-size: 6px; }
+    .ctl { width: 25px; height: 25px; }
+    .frame--cube .time { min-width: 54px; }
+    .frame--cube .ctl { width: 24px; height: 24px; }
+    .horizon-index { display: none; }
+    .hud-side { display: none; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after {
+      animation-duration: 0.001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.001ms !important;
+    }
+  }
+
+</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute;overflow:hidden">
+  <symbol id="i-play" viewBox="0 0 12 14"><path d="M0 0l12 7L0 14z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 12 14"><rect x="1" y="0" width="3.4" height="14"/><rect x="7.6" y="0" width="3.4" height="14"/></symbol>
+  <symbol id="i-expand" viewBox="0 0 14 14"><path d="M0 5V0h5v1.4H1.4V5H0zm9-5h5v5h-1.4V1.4H9V0zM0 9h1.4v3.6H5V14H0V9zm12.6 0H14v5H9v-1.4h3.6V9z"/></symbol>
+  <symbol id="i-compress" viewBox="0 0 14 14"><path d="M5 0v5H0V3.6h3.6V0H5zm4 0h1.4v3.6H14V5H9V0zM0 9h5v5H3.6v-3.6H0V9zm9 0h5v1.4h-3.6V14H9V9z"/></symbol>
+</svg>
+
+<div class="page" id="top">
+  <div class="bg" aria-hidden="true"><div class="bg__stars"></div></div>
+  <div class="atmosphere" aria-hidden="true"></div>
+  <div class="grain" aria-hidden="true"></div>
+  <div class="scroll-progress" aria-hidden="true"><i id="scrollProgress"></i></div>
+
+  <header class="lab-head">
+    <a class="lab-back" href="works.html"><span aria-hidden="true">←</span> BACK TO WORKS</a>
+    <p class="lab-title">PLAYER <em>LAB</em></p>
+    <p class="lab-meta">04 STUDIES / 2026</p>
+  </header>
+
+  <nav class="study-rail" aria-label="Video player studies">
+    <a href="#study-01" data-rail="study-01"><span>01</span><i></i><b>ORBITAL</b></a>
+    <a href="#study-02" data-rail="study-02"><span>02</span><i></i><b>SIGNAL</b></a>
+    <a href="#study-03" data-rail="study-03"><span>03</span><i></i><b>WHITE CUBE</b></a>
+    <a href="#study-04" data-rail="study-04"><span>04</span><i></i><b>HORIZON</b></a>
+  </nav>
+
+  <main>
+    <section class="hero" aria-label="Player lab introduction">
+      <p class="hero__ghost" aria-hidden="true">frame</p>
+      <div class="hero__inner">
+        <p class="eyebrow">JIA YUXIN / INTERFACE STUDY <span>001—004</span></p>
+        <h1>FOUR<br><em>FRAMES</em></h1>
+        <p class="hero__lede">
+          Four directions for a video player frame: deep space, signal, white cube, event horizon.
+          Scroll through the long page and play each one.
+          <span class="cn">四个视频播放器外框方案：深空轨道、信号界面、白盒美术馆、事件视界。向下滚动逐个试播。</span>
+        </p>
+      </div>
+      <div class="hero__foot">
+        <a class="scroll-cue" href="#study-01"><i aria-hidden="true"></i> SCROLL TO EXPLORE</a>
+        <span>04 STUDIES / 20 SEC LOOP</span>
+        <span>STARFIELD / 1920 × 1028</span>
+      </div>
+      <div class="hero__index" aria-label="Study index">
+        <a href="#study-01"><span>01</span><span>ORBITAL HALO</span></a>
+        <a href="#study-02"><span>02</span><span>SIGNAL HUD</span></a>
+        <a href="#study-03"><span>03</span><span>WHITE CUBE</span></a>
+        <a href="#study-04"><span>04</span><span>EVENT HORIZON</span></a>
+      </div>
+    </section>
+
+    <article class="study study--orbital" id="study-01" data-no="01">
+      <header class="study__head">
+        <p class="eyebrow"><span>01</span> / DEEP SPACE</p>
+        <h2>Orbital <em>Halo</em></h2>
+        <p class="study__desc">
+          A quiet orbital frame: glass panel, concentric rings and a floating control rail.
+          Built for deep-space footage that needs air around it.
+          <span class="cn">环形轨道围住画面，低频漂移的光晕让视频像悬浮在深空里。</span>
+        </p>
+        <dl class="study__specs">
+          <div><dt>Frame</dt><dd>Orbital glass</dd></div>
+          <div><dt>Motion</dt><dd>Slow drift</dd></div>
+          <div><dt>Controls</dt><dd>Capsule rail</dd></div>
+          <div><dt>Source</dt><dd>Starfield loop</dd></div>
+        </dl>
+      </header>
+
+      <div class="stage">
+        <div class="frame frame--orbital" data-player data-state="idle" role="group" aria-label="Orbital Halo video player">
+          <span class="halo halo--c" aria-hidden="true"></span>
+          <span class="halo" aria-hidden="true"></span>
+          <span class="halo halo--b" aria-hidden="true"></span>
+
+          <div class="screen">
+            <video class="screen__video" src="asset/video/12336965-hd_1920_1028_60fps.mp4" poster="asset/picture/starfield-17s.jpg" preload="metadata" playsinline muted loop aria-label="Starfield video loop"></video>
+            <button class="screen__cover" type="button" data-start aria-label="Play Orbital Halo video">
+              <span class="start-orb" aria-hidden="true"><svg><use href="#i-play"></use></svg></span>
+              <span class="cover__hint">PLAY / 20 SEC LOOP</span>
+            </button>
+          </div>
+
+          <div class="orbital-tag"><b aria-hidden="true"></b><span>ORBITAL / FRAME 01</span></div>
+          <div class="orbital-coord" aria-hidden="true">RA 05H 35M<br>DEC −05° 23′</div>
+
+          <div class="controls">
+            <button class="ctl" type="button" data-toggle aria-label="Play video" title="Play / pause">
+              <svg class="ico-play" aria-hidden="true"><use href="#i-play"></use></svg>
+              <svg class="ico-pause" aria-hidden="true"><use href="#i-pause"></use></svg>
+            </button>
+            <div class="timeline">
+              <span class="time" data-time>00:00 / 00:20</span>
+              <span class="track" data-track aria-hidden="true"><i data-progress></i></span>
+            </div>
+            <button class="ctl" type="button" data-full aria-label="Enter fullscreen" title="Fullscreen">
+              <svg class="ico-expand" aria-hidden="true"><use href="#i-expand"></use></svg>
+              <svg class="ico-compress" aria-hidden="true"><use href="#i-compress"></use></svg>
+            </button>
+          </div>
+        </div>
+        <p class="stage__caption"><span>FIG. 01</span><span>轨道光晕 / floating glass rail / 20 sec loop</span></p>
+      </div>
+    </article>
+    <article class="study study--hud" id="study-02" data-no="02">
+      <header class="study__head">
+        <p class="eyebrow"><span>02</span> / SIGNAL</p>
+        <h2>Signal <em>HUD</em></h2>
+        <p class="study__desc">
+          A signal interface rather than a player: cut corners, scanlines, coordinate rails
+          and a segmented readout. The control bar behaves like a data strip.
+          <span class="cn">像设备终端一样的外框：切角、扫描线、坐标刻度，控制条是一段信号带。</span>
+        </p>
+        <dl class="study__specs">
+          <div><dt>Frame</dt><dd>Cut-corner HUD</dd></div>
+          <div><dt>Motion</dt><dd>Scan / blink</dd></div>
+          <div><dt>Controls</dt><dd>Segmented</dd></div>
+          <div><dt>Source</dt><dd>Starfield loop</dd></div>
+        </dl>
+      </header>
+
+      <div class="stage">
+        <div class="frame frame--hud" data-player data-state="idle" role="group" aria-label="Signal HUD video player">
+          <div class="screen">
+            <video class="screen__video" src="asset/video/12336965-hd_1920_1028_60fps.mp4" poster="asset/picture/starfield-17s.jpg" preload="metadata" playsinline muted loop aria-label="Starfield video loop"></video>
+            <button class="screen__cover" type="button" data-start aria-label="Play Signal HUD video">
+              <span class="start-orb" aria-hidden="true"><svg><use href="#i-play"></use></svg></span>
+              <span class="cover__hint">SIGNAL / PLAY 02</span>
+            </button>
+            <div class="hud-tag" aria-hidden="true"><strong>TRANSMISSION</strong>FRAME 002 / STARFIELD</div>
+            <div class="hud-status" aria-hidden="true">REC / LIVE</div>
+            <div class="hud-side hud-side--l" aria-hidden="true">60 FPS / H.264 / 1920 × 1028</div>
+            <div class="hud-side hud-side--r" aria-hidden="true">LAT 41.9028 / LON 12.4964</div>
+          </div>
+
+          <div class="controls">
+            <button class="ctl" type="button" data-toggle aria-label="Play video" title="Play / pause">
+              <svg class="ico-play" aria-hidden="true"><use href="#i-play"></use></svg>
+              <svg class="ico-pause" aria-hidden="true"><use href="#i-pause"></use></svg>
+            </button>
+            <div class="timeline">
+              <span class="time" data-time>00:00 / 00:20</span>
+              <span class="track" data-track aria-hidden="true"><i data-progress></i></span>
+            </div>
+            <button class="ctl" type="button" data-full aria-label="Enter fullscreen" title="Fullscreen">
+              <svg class="ico-expand" aria-hidden="true"><use href="#i-expand"></use></svg>
+              <svg class="ico-compress" aria-hidden="true"><use href="#i-compress"></use></svg>
+            </button>
+          </div>
+        </div>
+        <p class="stage__caption"><span>FIG. 02</span><span>信号界面 / cut corners / segmented control strip</span></p>
+      </div>
+    </article>
+    <article class="study study--cube" id="study-03" data-no="03">
+      <header class="study__head">
+        <p class="eyebrow"><span>03</span> / WHITE CUBE</p>
+        <h2>White <em>Cube</em></h2>
+        <p class="study__desc">
+          A white-cube lightbox. The screen becomes a print, the controls disappear into
+          the matte, and the starfield is treated like an archival image.
+          <span class="cn">白盒美术馆：画面像一张装裱好的版画，控制条收进纸边，星空被当成档案照片。</span>
+        </p>
+        <dl class="study__specs">
+          <div><dt>Frame</dt><dd>Gallery lightbox</dd></div>
+          <div><dt>Motion</dt><dd>Static / paper</dd></div>
+          <div><dt>Controls</dt><dd>Paper rail</dd></div>
+          <div><dt>Source</dt><dd>Starfield loop</dd></div>
+        </dl>
+      </header>
+
+      <div class="stage">
+        <div class="frame frame--cube" data-player data-state="idle" role="group" aria-label="White Cube video player">
+          <span class="cube-label" aria-hidden="true">LIGHTBOX / STUDY 03</span>
+          <span class="cube-edition" aria-hidden="true">ARCHIVE PRINT / 001</span>
+
+          <div class="screen">
+            <video class="screen__video" src="asset/video/12336965-hd_1920_1028_60fps.mp4" poster="asset/picture/starfield-17s.jpg" preload="metadata" playsinline muted loop aria-label="Starfield video loop"></video>
+            <button class="screen__cover" type="button" data-start aria-label="Play White Cube video">
+              <span class="start-orb" aria-hidden="true"><svg><use href="#i-play"></use></svg></span>
+              <span class="cover__hint">VIEW / ARCHIVE 03</span>
+            </button>
+          </div>
+
+          <div class="controls">
+            <button class="ctl" type="button" data-toggle aria-label="Play video" title="Play / pause">
+              <svg class="ico-play" aria-hidden="true"><use href="#i-play"></use></svg>
+              <svg class="ico-pause" aria-hidden="true"><use href="#i-pause"></use></svg>
+            </button>
+            <div class="timeline">
+              <span class="time" data-time>00:00 / 00:20</span>
+              <span class="track" data-track aria-hidden="true"><i data-progress></i></span>
+            </div>
+            <button class="ctl" type="button" data-full aria-label="Enter fullscreen" title="Fullscreen">
+              <svg class="ico-expand" aria-hidden="true"><use href="#i-expand"></use></svg>
+              <svg class="ico-compress" aria-hidden="true"><use href="#i-compress"></use></svg>
+            </button>
+          </div>
+        </div>
+        <p class="stage__caption"><span>FIG. 03</span><span>白盒 / archival matte / controls as a paper edge</span></p>
+      </div>
+    </article>
+    <article class="study study--horizon" id="study-04" data-no="04">
+      <header class="study__head">
+        <p class="eyebrow"><span>04</span> / EVENT HORIZON</p>
+        <h2>Event <em>Horizon</em></h2>
+        <p class="study__desc">
+          A portal with an accretion ring. The frame bends toward the image, warm against
+          the cold field. The player becomes a place instead of a box.
+          <span class="cn">吸积盘一样的光环，把画面弯成一个入口；暖色与冷色相互拉扯，播放器变成一处地点。</span>
+        </p>
+        <dl class="study__specs">
+          <div><dt>Frame</dt><dd>Accretion portal</dd></div>
+          <div><dt>Motion</dt><dd>Orbital spin</dd></div>
+          <div><dt>Controls</dt><dd>Floating capsule</dd></div>
+          <div><dt>Source</dt><dd>Starfield loop</dd></div>
+        </dl>
+      </header>
+
+      <div class="stage">
+        <div class="frame frame--horizon" data-player data-state="idle" role="group" aria-label="Event Horizon video player">
+          <span class="horizon-ring" aria-hidden="true"></span>
+          <span class="horizon-ring horizon-ring--fine" aria-hidden="true"></span>
+
+          <div class="screen">
+            <video class="screen__video" src="asset/video/12336965-hd_1920_1028_60fps.mp4" poster="asset/picture/starfield-17s.jpg" preload="metadata" playsinline muted loop aria-label="Starfield video loop"></video>
+            <button class="screen__cover" type="button" data-start aria-label="Play Event Horizon video">
+              <span class="start-orb" aria-hidden="true"><svg><use href="#i-play"></use></svg></span>
+              <span class="cover__hint">ENTER / HORIZON 04</span>
+            </button>
+          </div>
+
+          <div class="horizon-tag" aria-hidden="true"><strong>SINGULARITY</strong>04 / EVENT HORIZON</div>
+          <div class="horizon-index" aria-hidden="true">MASS ∞<br>SPIN 0.99c<br>LIGHT BENT</div>
+
+          <div class="controls">
+            <button class="ctl" type="button" data-toggle aria-label="Play video" title="Play / pause">
+              <svg class="ico-play" aria-hidden="true"><use href="#i-play"></use></svg>
+              <svg class="ico-pause" aria-hidden="true"><use href="#i-pause"></use></svg>
+            </button>
+            <div class="timeline">
+              <span class="time" data-time>00:00 / 00:20</span>
+              <span class="track" data-track aria-hidden="true"><i data-progress></i></span>
+            </div>
+            <button class="ctl" type="button" data-full aria-label="Enter fullscreen" title="Fullscreen">
+              <svg class="ico-expand" aria-hidden="true"><use href="#i-expand"></use></svg>
+              <svg class="ico-compress" aria-hidden="true"><use href="#i-compress"></use></svg>
+            </button>
+          </div>
+        </div>
+        <p class="stage__caption"><span>FIG. 04</span><span>事件视界 / accretion ring / bent frame</span></p>
+      </div>
+    </article>
+    <section class="lab-outro" aria-label="End note">
+      <div>
+        <p class="eyebrow">END / CONTINUE BELOW <span>04—∞</span></p>
+        <h2>MORE <em>FRAMES</em><br>TO COME.</h2>
+        <p>
+          The page is built to keep growing downward. More works, notes or player variants
+          can be appended without changing the background system.
+          <span class="cn">页面按长内容设计：后面继续加作品、说明或更多播放器方案，星空背景会随页面长度继续向下重复。</span>
+        </p>
+      </div>
+      <footer class="lab-outro__foot">
+        <span>PLAYER LAB / 2026<br>STARFIELD SOURCE · 20 SEC LOOP</span>
+        <span>04 / 04</span>
+        <a href="#top">RETURN TO TOP ↑</a>
+      </footer>
+    </section>
+  </main>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var players = Array.prototype.slice.call(document.querySelectorAll('[data-player]'));
+  var videos = players.map(function (player) {
+    return player.querySelector('video');
+  });
+
+  function pad(value) {
+    return String(Math.floor(value)).padStart(2, '0');
+  }
+
+  function formatTime(seconds) {
+    if (!Number.isFinite(seconds) || seconds < 0) return '00:00';
+    return pad(Math.floor(seconds / 60)) + ':' + pad(Math.floor(seconds % 60));
+  }
+
+  function setState(player, state) {
+    player.dataset.state = state;
+    var toggle = player.querySelector('[data-toggle]');
+    var playing = state === 'playing';
+    toggle.setAttribute('aria-label', playing ? 'Pause video' : 'Play video');
+    toggle.setAttribute('title', playing ? 'Pause / play' : 'Play / pause');
+  }
+
+  function renderProgress(player) {
+    var video = player.querySelector('video');
+    var progress = player.querySelector('[data-progress]');
+    var label = player.querySelector('[data-time]');
+    var duration = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 20.5;
+    var current = Number.isFinite(video.currentTime) ? video.currentTime : 0;
+    var ratio = Math.max(0, Math.min(1, current / duration));
+    progress.style.transform = 'scaleX(' + ratio.toFixed(5) + ')';
+    label.textContent = formatTime(current) + ' / ' + formatTime(duration);
+  }
+
+  function pauseOthers(activeVideo) {
+    videos.forEach(function (video) {
+      if (video !== activeVideo && !video.paused) video.pause();
+    });
+  }
+
+  function playVideo(player) {
+    var video = player.querySelector('video');
+    pauseOthers(video);
+    var promise = video.play();
+    if (promise && typeof promise.catch === 'function') {
+      promise.catch(function () {
+        setState(player, video.paused ? 'paused' : 'playing');
+      });
+    }
+  }
+
+  function toggleVideo(player) {
+    var video = player.querySelector('video');
+    if (video.paused) playVideo(player);
+    else video.pause();
+  }
+
+  function isFrameFullscreen(player) {
+    if (document.fullscreenElement === player) return true;
+    if (document.webkitFullscreenElement === player) return true;
+    var video = player.querySelector('video');
+    return !!(video && video.webkitDisplayingFullscreen);
+  }
+
+  function syncFullscreen() {
+    players.forEach(function (player) {
+      var active = isFrameFullscreen(player);
+      var button = player.querySelector('[data-full]');
+      player.classList.toggle('is-fullscreen', active);
+      button.setAttribute('aria-label', active ? 'Exit fullscreen' : 'Enter fullscreen');
+      button.setAttribute('title', active ? 'Exit fullscreen' : 'Fullscreen');
+    });
+  }
+
+  function exitFullscreen() {
+    if (document.exitFullscreen) {
+      var p = document.exitFullscreen();
+      if (p && typeof p.catch === 'function') p.catch(function () {});
+      return;
+    }
+    if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+  }
+
+  function enterFullscreen(player) {
+    var video = player.querySelector('video');
+    var request = player.requestFullscreen || player.webkitRequestFullscreen;
+
+    if (request) {
+      var result = request.call(player);
+      if (result && typeof result.catch === 'function') {
+        result.catch(function () {
+          if (video.webkitEnterFullscreen) video.webkitEnterFullscreen();
+          else if (video.requestFullscreen) video.requestFullscreen();
+        });
+      }
+      return;
+    }
+    if (video.webkitEnterFullscreen) video.webkitEnterFullscreen();
+    else if (video.requestFullscreen) video.requestFullscreen();
+  }
+
+  function toggleFullscreen(player) {
+    var video = player.querySelector('video');
+    if (video.webkitDisplayingFullscreen) {
+      if (video.webkitExitFullscreen) video.webkitExitFullscreen();
+      return;
+    }
+    if (isFrameFullscreen(player)) exitFullscreen();
+    else enterFullscreen(player);
+  }
+
+  players.forEach(function (player) {
+    var video = player.querySelector('video');
+    var cover = player.querySelector('[data-start]');
+    var toggle = player.querySelector('[data-toggle]');
+    var full = player.querySelector('[data-full]');
+
+    video.addEventListener('play', function () {
+      pauseOthers(video);
+      setState(player, 'playing');
+    });
+    video.addEventListener('pause', function () {
+      if (!video.ended) setState(player, 'paused');
+    });
+    video.addEventListener('ended', function () {
+      setState(player, 'ended');
+      renderProgress(player);
+    });
+    video.addEventListener('timeupdate', function () { renderProgress(player); });
+    video.addEventListener('loadedmetadata', function () { renderProgress(player); });
+    video.addEventListener('durationchange', function () { renderProgress(player); });
+    video.addEventListener('click', function () { toggleVideo(player); });
+    video.addEventListener('webkitbeginfullscreen', syncFullscreen);
+    video.addEventListener('webkitendfullscreen', syncFullscreen);
+
+    cover.addEventListener('click', function () { playVideo(player); });
+    toggle.addEventListener('click', function () { toggleVideo(player); });
+    full.addEventListener('click', function () { toggleFullscreen(player); });
+
+    renderProgress(player);
+  });
+
+  document.addEventListener('fullscreenchange', syncFullscreen);
+  document.addEventListener('webkitfullscreenchange', syncFullscreen);
+
+  var progressBar = document.getElementById('scrollProgress');
+  var scrollQueued = false;
+
+  function updateScrollProgress() {
+    var max = document.documentElement.scrollHeight - window.innerHeight;
+    var ratio = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+    progressBar.style.transform = 'scaleX(' + ratio.toFixed(5) + ')';
+    scrollQueued = false;
+  }
+
+  window.addEventListener('scroll', function () {
+    if (!scrollQueued) {
+      scrollQueued = true;
+      window.requestAnimationFrame(updateScrollProgress);
+    }
+  }, { passive: true });
+  window.addEventListener('resize', updateScrollProgress);
+  updateScrollProgress();
+
+  var railLinks = Array.prototype.slice.call(document.querySelectorAll('[data-rail]'));
+  var studies = Array.prototype.slice.call(document.querySelectorAll('.study'));
+
+  if ('IntersectionObserver' in window && railLinks.length) {
+    var observer = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        railLinks.forEach(function (link) {
+          link.classList.toggle('is-active', link.dataset.rail === entry.target.id);
+        });
+      });
+    }, { rootMargin: '-38% 0px -48% 0px', threshold: 0 });
+
+    studies.forEach(function (study) { observer.observe(study); });
+  }
+})();
+
+</script>
+
+</body>
+</html>

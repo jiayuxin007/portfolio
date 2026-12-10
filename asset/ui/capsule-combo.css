@@ -1,0 +1,329 @@
+/* ============================================================================
+   胶囊 · 组合皮肤 COMBO（实验页里的 v51）
+   ----------------------------------------------------------------------------
+   把六种风格的图层压进同一颗胶囊：
+     04 双色玻璃   冷暖底（左冷右暖）
+     11 冷撞暖     1px mask 描边，悬停整条滑一段
+     21 扫描线     一道冷光常驻巡场
+     33 激光       2px 光束反向巡场（和扫描线错身而过）
+     40 全息       虹彩光带自己漂（screen 叠加，只加光不减色）
+     49 故障切片   悬停时碎片跳 + 文字 RGB 错位
+
+   两种接入方式，规则完全一致（同一份源码，只是选择器两个分支）：
+
+   ① 主站全局 —— 整站按钮统一成这个长相，HTML 里不用挂任何风格类：
+        <link rel="stylesheet" href="asset/ui/capsule.css">
+        <link rel="stylesheet" href="asset/ui/capsule-combo.css">
+        <body class="skin-combo">
+      （配合 capsule-combo.js 自动补 .fx 层；不引 JS 也好看，只是少一层虹彩）
+
+   ② 单颗 / 实验页 —— 只给某一颗挂 v51，不碰全局：
+        <button class="cap cap--nav v51">
+          <span class="cap__row"><span class="cap__label">SIGNAL</span></span>
+          <i class="fx" aria-hidden="true"></i>
+        </button>
+
+   一颗胶囊只有五个能画东西的面，正好排满：
+     背景五层  玻璃高光 / 激光辉光 / 激光芯 / 扫描线 / 冷暖底
+     .fx      全息虹彩（conic 底纹 + 220px 彩虹光带）
+     .fx 两伪  故障切片
+     ::before 冷撞暖描边
+     ::after  组件自带的悬停亮环（换成虹彩冷白→暖）
+   所以背景五层共用一条 keyframes 一起走，不要拆成两个动画。
+   ========================================================================== */
+
+/* ---------------------------------------------------------------- 设计变量
+   只覆盖"色"相关的变量；尺寸 / 字体 / 缓动仍由 capsule.css 决定。 */
+.skin-combo .cap,
+.skin-combo .cap-group,
+.cap.v51 {
+  /* 04 双色玻璃：底色一左一右两种色温 */
+  --cap-bg:         rgba(7, 11, 18, 0.90);
+  --cap-bg-hover:   rgba(11, 18, 27, 0.94);
+  --cap-bg-active:  rgba(16, 26, 38, 0.92);
+  --cap-fg:         rgba(232, 250, 255, 0.90);
+
+  /* 40 全息：描边换成青 → 紫 → 暖，三色都留一点 */
+  --cap-ring-a:     rgba(0, 232, 255, 0.60);
+  --cap-ring-b:     rgba(196, 148, 255, 0.44);
+  --cap-ring-c:     rgba(255, 156, 66, 0.60);
+
+  /* 悬停那圈（::after）：冷白打头、中段过紫、尾巴转暖 */
+  --cap-ring-hover: linear-gradient(115deg,
+                      #9dfcff 0%, #d9c6ff 30%, #ffffff 48%,
+                      #ffc48f 72%, #8ffdff 100%);
+
+  /* 发光分冷暖两份：冷在外、暖在内，悬停时一起抬 */
+  --cap-glow:       0 0 16px rgba(0, 210, 255, 0.12),
+                    inset 0 0 16px rgba(255, 150, 60, 0.05);
+  --cap-glow-hover: 0 0 26px rgba(0, 232, 255, 0.30),
+                    0 0 56px rgba(255, 150, 60, 0.22),
+                    inset 0 0 20px rgba(0, 232, 255, 0.10);
+
+  /* 模糊得比默认重一档：底下的星野 / 光斑要被糊成一片雾，玻璃才有厚度 */
+  --cap-blur:       blur(14px) saturate(120%);
+}
+
+/* ------------------------------------------------------- 底面五层 + 巡场
+   自上而下：玻璃高光 → 激光辉光 → 激光芯 → 扫描线 → 冷暖底。
+   只有中间三层动，高光和冷暖底待在原地 —— 一条 keyframes 喂五个位置。
+   激光故意压得很淡：内里是亮底，白光一强就变成一根白柱。 */
+.skin-combo .cap,
+.skin-combo .cap-group,
+.cap.v51 {
+  overflow: hidden;          /* 故障切片会往外跳几像素，必须裁掉 */
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0) 58%),
+    radial-gradient(46% 120% at 50% 50%,
+      rgba(0, 240, 255, 0.20), rgba(0, 240, 255, 0) 70%),
+    linear-gradient(180deg,
+      rgba(0, 240, 255, 0), rgba(190, 255, 255, 0.75), rgba(0, 240, 255, 0)),
+    linear-gradient(90deg,
+      rgba(110, 240, 255, 0), rgba(110, 240, 255, 0.22), rgba(110, 240, 255, 0)),
+    linear-gradient(100deg,
+      rgba(0, 190, 255, 0.16), rgba(0, 190, 255, 0) 42%,
+      rgba(255, 175, 100, 0) 58%, rgba(255, 175, 100, 0.16));
+  background-size: 100% 100%, 28px 100%, 2px 100%, 38% 100%, 100% 100%;
+  background-repeat: no-repeat;
+  background-position: 0 0, 104% 0, 104% 0, -140% 0, 0 0;
+  animation: capv-combo-sweep 3.6s linear infinite;
+}
+
+/* ------------------------------------------------------------- .fx 插槽
+   需要第三层的风格都靠它：绝对定位、不接收鼠标、跟随胶囊圆角。
+   box-sizing 必须写：mask 描边那套靠 padding 算内环。 */
+.skin-combo .cap > .fx,
+.cap.v51 > .fx {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  box-sizing: border-box;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+/* 40 全息：两层 —— 一层 conic 底纹（整颗淡淡的虹彩，不动），
+   一层 220px 周期的彩虹光带（16s 走一格，正好一个周期，接缝无痕）。
+   screen 叠加：只往亮里加，暗玻璃的底子不会被糊掉。
+   光带比"整片铺满"更立得住：同一时刻只有一段在发彩，其余还是暗玻璃。 */
+.skin-combo .cap > .fx,
+.cap.v51 > .fx {
+  background-image:
+    conic-gradient(from 210deg at 50% 118%,
+      rgba(0, 255, 255, 0.07), rgba(120, 92, 255, 0.07),
+      rgba(255, 120, 200, 0.06), rgba(255, 190, 120, 0.06),
+      rgba(0, 255, 255, 0.07)),
+    repeating-linear-gradient(100deg,
+      rgba(0, 255, 255, 0) 0px, rgba(0, 255, 255, 0) 44px,
+      rgba(0, 255, 255, 0.26) 70px, rgba(120, 92, 255, 0.24) 86px,
+      rgba(255, 120, 200, 0.22) 102px, rgba(255, 190, 120, 0.20) 118px,
+      rgba(255, 190, 120, 0) 148px, rgba(0, 255, 255, 0) 220px);
+  background-size: 100% 100%, auto;
+  background-repeat: no-repeat, repeat;
+  background-position: 50% 50%, 0 0;
+  animation: capv-combo-holo 16s linear infinite;
+  mix-blend-mode: screen;
+}
+
+/* 49 故障切片：两片错位的色块，平时不出现，悬停才开始跳（steps 硬切，不柔和） */
+.skin-combo .cap > .fx::before,
+.skin-combo .cap > .fx::after,
+.cap.v51 > .fx::before,
+.cap.v51 > .fx::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  opacity: 0;
+}
+.skin-combo .cap > .fx::before,
+.cap.v51 > .fx::before {
+  background: rgba(0, 255, 255, 0.75);
+  clip-path: inset(24% 46% 62% 12%);
+}
+.skin-combo .cap > .fx::after,
+.cap.v51 > .fx::after {
+  background: rgba(255, 110, 50, 0.75);
+  clip-path: inset(66% 16% 24% 40%);
+}
+
+/* -------------------------------------------------------- 冷撞暖描边（11）
+   组件原本的 ::before 就是 1px mask 描边，这里只换渐变和它的位置。
+   左冷右暖，中间留一道暗缝；悬停时整条滑一段（撞一下）。 */
+.skin-combo .cap::before,
+.skin-combo .cap-group::before,
+.cap.v51::before {
+  opacity: 1;
+  background: linear-gradient(90deg,
+    #00e5ff 0%, #00e5ff 44%, rgba(70, 46, 110, 0.90) 48% 52%,
+    #ff9a3c 56%, #ff9a3c 100%);
+  background-size: 140% 100%;
+  background-position: 0 0;
+  transition:
+    background-position 0.55s var(--cap-ease),
+    opacity var(--cap-dur) var(--cap-ease);
+}
+
+/* ------------------------------------------------------------- 悬停三路 */
+@media (hover: hover) and (pointer: fine) {
+  .skin-combo .cap:hover::before,
+  .skin-combo .cap-group:hover::before,
+  .cap.v51:hover::before { background-position: 100% 0; }
+
+  .skin-combo .cap:hover > .fx::before,
+  .cap.v51:hover > .fx::before { animation: capv-slice-a 0.44s steps(2, end) infinite; }
+  .skin-combo .cap:hover > .fx::after,
+  .cap.v51:hover > .fx::after  { animation: capv-slice-b 0.38s steps(2, end) infinite; }
+
+  /* 亮环压到 0.6：撞色的冷暖还看得见，只是被提亮一层（不然整圈被白光吃掉） */
+  .skin-combo .cap:hover::after,
+  .skin-combo .cap-group:hover::after,
+  .cap.v51:hover::after { opacity: 0.6; }
+
+  /* 字也跟着裂一下：左右各一份残影，青 / 暖分色（经典 RGB 错位） */
+  .skin-combo .cap:hover > .cap__row > .cap__label,
+  .cap.v51:hover > .cap__row > .cap__label {
+    animation: capv-combo-split 0.44s steps(2, end) infinite;
+  }
+}
+
+
+/* ------------------------------------------------ 分段开关（.cap-group）
+   外框吃整套组合皮肤；里面每一段（EN / IT）还是组件原样 ——
+   段自己再铺一层底就是双层玻璃，扫描线也会变成两条。 */
+.skin-combo .cap-group > .cap {
+  background-image: none;
+  animation: none;
+  overflow: visible;
+  --cap-blur: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* 段的文字不做 RGB 错位（整套里只有主按钮配得上"裂开"） */
+.skin-combo .cap-group > .cap .cap__label {
+  animation: none;
+  text-shadow: none;
+}
+
+/* ------------------------------------------------ 选中 / 禁用 / 无障碍 */
+
+/* 选中态（组件把胶囊反相成实心电光青）：组合图层会盖掉那块实色，这里让位 */
+.skin-combo .cap.is-active,
+.skin-combo .cap[aria-pressed='true'],
+.cap.v51.is-active,
+.cap.v51[aria-pressed='true'] {
+  background-image: none;
+  animation: none;
+}
+
+.skin-combo .cap.is-active > .fx,
+.skin-combo .cap[aria-pressed='true'] > .fx,
+.cap.v51.is-active > .fx,
+.cap.v51[aria-pressed='true'] > .fx { display: none; }
+
+/* 禁用：动画停掉，只留静态的长相（组件已经把整体压到 0.4 不透明度） */
+.skin-combo .cap:disabled,
+.skin-combo .cap[aria-disabled='true'],
+.skin-combo .cap.is-disabled,
+.cap.v51:disabled,
+.cap.v51[aria-disabled='true'],
+.cap.v51.is-disabled {
+  animation: none;
+}
+
+.skin-combo .cap:disabled > .fx,
+.skin-combo .cap[aria-disabled='true'] > .fx,
+.skin-combo .cap.is-disabled > .fx,
+.cap.v51:disabled > .fx,
+.cap.v51[aria-disabled='true'] > .fx,
+.cap.v51.is-disabled > .fx { animation: none; opacity: 0.35; }
+
+/* 系统开了"减少动态效果"：动画全停，只留静态的玻璃 + 双色环 */
+@media (prefers-reduced-motion: reduce) {
+  .skin-combo .cap,
+  .skin-combo .cap-group,
+  .skin-combo .cap::before,
+  .skin-combo .cap::after,
+  .skin-combo .cap > .fx,
+  .skin-combo .cap > .fx::before,
+  .skin-combo .cap > .fx::after,
+  .skin-combo .cap .cap__label,
+  .cap.v51,
+  .cap.v51::before,
+  .cap.v51::after,
+  .cap.v51 > .fx,
+  .cap.v51 > .fx::before,
+  .cap.v51 > .fx::after,
+  .cap.v51 .cap__label {
+    animation: none !important;
+    transition: none;
+  }
+}
+
+/* 高对比度 / 强制颜色模式：描边交给系统，图层全撤 */
+@media (forced-colors: active) {
+  .skin-combo .cap,
+  .skin-combo .cap-group,
+  .cap.v51 {
+    background-image: none;
+    animation: none;
+    backdrop-filter: none;
+  }
+  .skin-combo .cap > .fx,
+  .cap.v51 > .fx { display: none; }
+  .skin-combo .cap::before,
+  .skin-combo .cap-group::before,
+  .cap.v51::before { background: none; }
+}
+
+/* ------------------------------------------------------------- 窄屏微调
+   720px 以下 .cap--nav 只剩 32px 高，激光辉光和扫描线按比例收一档，
+   不然整颗会被冷光糊满。 */
+@media (max-width: 720px) {
+  .skin-combo .cap,
+  .skin-combo .cap-group,
+  .cap.v51 {
+    background-size: 100% 100%, 20px 100%, 2px 100%, 30% 100%, 100% 100%;
+  }
+}
+
+
+/* ------------------------------------------------------------- 动画定义
+   扫场左→右、激光右→左，正好在中间错身而过（一格 3.6s，背景五个位置一起走） */
+@keyframes capv-combo-sweep {
+  0%   { background-position: 0 0, 104% 0, 104% 0, -140% 0, 0 0; }
+  100% { background-position: 0 0, -4% 0, -4% 0, 320% 0, 0 0; }
+}
+
+/* 虹彩光带走一格：224px 是 100deg 方向 220px 周期换算到水平方向的位移，
+   回到起点时正好是同一相位，接缝看不出来。conic 那层留在 50% 50% 不动。 */
+@keyframes capv-combo-holo {
+  to { background-position: 50% 50%, 224px 0; }
+}
+
+/* 故障切片：不做成整条通宽（那样像赛车涂装），
+   每片都是"一段被撕下来的碎片"——左右留白一直在变，clip-path 四边都在跳。
+   注意别让 opacity 落到 0：会留下一条脏的暗带，最低留 0.2。
+   水平窗口刻意只占 40%–55%：碎片比整条更像"信号被打断"。 */
+@keyframes capv-slice-a {
+  0%   { opacity: 0.22; transform: translateX(-5px); clip-path: inset(24% 46% 62% 12%); }
+  30%  { opacity: 0.62; transform: translateX(3px);  clip-path: inset(28% 34% 56% 26%); }
+  60%  { opacity: 0.30; transform: translateX(-2px); clip-path: inset(20% 58% 68% 6%); }
+  100% { opacity: 0.52; transform: translateX(2px);  clip-path: inset(26% 40% 60% 18%); }
+}
+@keyframes capv-slice-b {
+  0%   { opacity: 0.58; transform: translateX(3px);  clip-path: inset(66% 16% 24% 40%); }
+  35%  { opacity: 0.24; transform: translateX(-4px); clip-path: inset(70% 30% 18% 22%); }
+  65%  { opacity: 0.62; transform: translateX(2px);  clip-path: inset(64% 10% 28% 48%); }
+  100% { opacity: 0.34; transform: translateX(-2px); clip-path: inset(68% 24% 20% 30%); }
+}
+
+/* 文字 RGB 错位：青残影往左、暖残影往右，和无彩色的底层错开 */
+@keyframes capv-combo-split {
+  0%   { text-shadow: 2px 0 rgba(0, 240, 255, 0.65), -2px 0 rgba(255, 130, 60, 0.55); transform: translateX(0); }
+  40%  { text-shadow: -3px 0 rgba(0, 240, 255, 0.55), 3px 0 rgba(255, 130, 60, 0.65); transform: translateX(1px); }
+  70%  { text-shadow: 1px 0 rgba(0, 240, 255, 0.70), -1px 0 rgba(255, 130, 60, 0.45); transform: translateX(-1px); }
+  100% { text-shadow: 2px 0 rgba(0, 240, 255, 0.65), -2px 0 rgba(255, 130, 60, 0.55); transform: translateX(0); }
+}
+

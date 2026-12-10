@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>胶囊按钮 / 胶囊导航框 · 组件预览</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+
+<!-- 组件本体：样式 + 行为。任何页面加这两行就能用 -->
+<link rel="stylesheet" href="asset/ui/capsule.css">
+
+<style>
+  /* 这一页只是预览台，样式和组件无关 */
+  :root { color-scheme: dark; }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    padding: clamp(24px, 5vw, 64px);
+    background:
+      radial-gradient(900px 500px at 78% -10%, rgba(0, 255, 255, 0.10), transparent 70%),
+      radial-gradient(700px 420px at 10% 110%, rgba(120, 92, 255, 0.14), transparent 70%),
+      #05070c;
+    color: #cfe9f5;
+    font-family: "Helvetica Neue", "Inter", system-ui, -apple-system,
+      "PingFang SC", "Microsoft YaHei", sans-serif;
+    font-size: 14px;
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1 {
+    margin: 0 0 6px;
+    font-family: 'Press Start 2P', monospace;
+    font-size: 13px;
+    letter-spacing: 0.12em;
+    color: #eafcff;
+  }
+
+  .lead {
+    margin: 0 0 40px;
+    font-size: 13px;
+    letter-spacing: 0.04em;
+    color: rgba(190, 220, 235, 0.55);
+  }
+
+  section { margin-bottom: 40px; }
+
+  h2 {
+    margin: 0 0 14px;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+    color: rgba(150, 232, 255, 0.45);
+  }
+
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .note {
+    margin: 10px 0 0;
+    font-size: 12px;
+    color: rgba(190, 220, 235, 0.40);
+  }
+
+  /* 事件日志：验证四个回调真的在跑 */
+  #log {
+    margin: 0;
+    padding: 14px 16px;
+    height: 168px;
+    overflow: auto;
+    border-radius: 12px;
+    background: rgba(12, 16, 24, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    font-family: ui-monospace, Consolas, monospace;
+    font-size: 11.5px;
+    line-height: 1.85;
+    color: rgba(200, 240, 255, 0.62);
+    white-space: pre-wrap;
+  }
+
+  #log b { color: #6ef0ff; font-weight: 500; }
+</style>
+</head>
+<body>
+
+<h1>CAPSULE · 胶囊按钮 / 胶囊导航框</h1>
+<p class="lead">
+  asset/ui/capsule.css + asset/ui/capsule.js —— 纯原生，零依赖，前缀隔离（.cap / .cap-group）。
+  下面每个按钮都在跑同一套组件：悬停 / 聚焦 / 按下 / 选中 / 禁用 五种状态，四个回调全部接在最后一节的日志里。
+</p>
+
+
+<section>
+  <h2>1 · 基础（默认 / 选中 / 禁用 / 链接）</h2>
+  <div class="row">
+    <button class="cap cap--nav cap--hud">
+      <span class="cap__row"><span class="cap__label">ART WORKS</span></span>
+    </button>
+
+    <button class="cap cap--nav cap--hud is-active">
+      <span class="cap__row"><span class="cap__label">SELECTED</span></span>
+    </button>
+
+    <button class="cap cap--nav cap--hud" disabled>
+      <span class="cap__row"><span class="cap__label">DISABLED</span></span>
+    </button>
+
+    <a class="cap cap--nav cap--hud" href="#top">
+      <span class="cap__row"><span class="cap__label">AS LINK</span></span>
+    </a>
+  </div>
+  <p class="note">第 4 个是 &lt;a&gt;：禁用态用 aria-disabled 表达，链接语义（中键新开标签）不受影响。</p>
+</section>
+
+<section>
+  <h2>2 · 两段文字（任一侧可为空）</h2>
+  <div class="row">
+    <button class="cap cap--nav cap--hud">
+      <span class="cap__row">
+        <span class="cap__label">WORKS</span>
+        <span class="cap__meta">08</span>
+      </span>
+    </button>
+
+    <button class="cap cap--nav cap--hud">
+      <span class="cap__row">
+        <span class="cap__label">ONLY LEFT</span>
+        <span class="cap__meta"></span>
+      </span>
+    </button>
+
+    <button class="cap cap--nav cap--hud">
+      <span class="cap__row">
+        <span class="cap__label"></span>
+        <span class="cap__meta">12.48</span>
+      </span>
+    </button>
+  </div>
+  <p class="note">空槽是 :empty → display:none，所以"只有一侧"时文字仍然居中，中间也不会留假空隙。</p>
+</section>
+
+<section>
+  <h2>3 · 胶囊容器（分段开关）</h2>
+  <div class="cap-group">
+    <button class="cap cap--sm cap--hud is-active" data-seg="en" aria-pressed="true">
+      <span class="cap__row"><span class="cap__label">EN</span></span>
+    </button>
+    <button class="cap cap--sm cap--hud" data-seg="it" aria-pressed="false">
+      <span class="cap__row"><span class="cap__label">IT</span></span>
+    </button>
+    <button class="cap cap--sm cap--hud" data-seg="zh" aria-pressed="false">
+      <span class="cap__row"><span class="cap__label">中文</span></span>
+    </button>
+  </div>
+  <p class="note">外框是 .cap-group（同一套渐变细描边 + 毛玻璃）；里面的小胶囊自己不再画描边，避免双层边框。</p>
+</section>
+
+<section>
+  <h2>4 · 三种尺寸 + JS 动态创建</h2>
+  <div class="row" id="sizes">
+    <button class="cap cap--sm cap--hud"><span class="cap__row"><span class="cap__label">SMALL</span></span></button>
+    <button class="cap cap--nav cap--hud"><span class="cap__row"><span class="cap__label">NAV</span></span></button>
+    <button class="cap cap--lg cap--hud"><span class="cap__row"><span class="cap__label">LARGE</span></span></button>
+  </div>
+  <p class="note">下面这颗是 Capsule.create() 生成的（不写在 HTML 里）。</p>
+  <div class="row" id="created"></div>
+</section>
+
+<section>
+  <h2>5 · 回调日志（onClick / onHoverChange / onSelect / onStateChange）</h2>
+  <pre id="log"></pre>
+</section>
+
+<script src="asset/ui/capsule.js"></script>
+<script>
+  const log = document.getElementById('log');
+  let n = 0;
+
+  function write(kind, text) {
+    n += 1;
+    const line = document.createElement('div');
+    line.innerHTML = '<b>' + kind + '</b> ' + text;
+    log.appendChild(line);
+    log.scrollTop = log.scrollHeight;
+    if (n > 200) log.removeChild(log.firstChild);
+  }
+
+  /* —— 给页面上所有胶囊挂同一套钩子：这就是"回调接入位置"的示范 —— */
+  document.querySelectorAll('.cap').forEach((el) => {
+    Capsule.bind(el, {
+      payload: { label: (el.textContent || '').trim() },
+      onClick: (ev, p) => write('onClick', p.label || '(空)'),
+      onHoverChange: (h, p) => write('onHover', (p.label || '(空)') + ' → ' + (h ? 'enter' : 'leave')),
+      onSelect: (ev, p) => write('onSelect', p.label || '(空)'),
+      onStateChange: (s) => write('onStateChange',
+        'hover=' + s.hovered + ' pressed=' + s.pressed + ' focus=' + s.focused +
+        ' selected=' + s.selected + ' disabled=' + s.disabled),
+    });
+  });
+
+  /* —— 分段开关：selectable 让组件自己管 is-active / aria-pressed —— */
+  document.querySelectorAll('[data-seg]').forEach((el) => {
+    Capsule.bind(el, {
+      payload: { seg: el.dataset.seg },
+      selectable: true,
+      selected: el.getAttribute('aria-pressed') === 'true',
+      onSelect: () => {
+        document.querySelectorAll('[data-seg]').forEach((other) => {
+          const api = Capsule.get(other);
+          if (api) api.setSelected(other === el);
+        });
+        write('segment', '→ ' + el.dataset.seg);
+      },
+    });
+  });
+
+  /* —— JS 侧动态创建（不进 HTML） —— */
+  const created = Capsule.create({
+    label: 'CREATED',
+    meta: '0x1F',
+    variant: 'nav',
+    className: 'cap--hud',
+    href: '#created',
+    payload: { source: 'create' },
+    onClick: (ev, p) => write('onClick', 'created/' + p.source),
+    onHoverChange: (h) => write('onHover', 'created → ' + (h ? 'enter' : 'leave')),
+  });
+  document.getElementById('created').appendChild(created.el);
+</script>
+</body>
+</html>

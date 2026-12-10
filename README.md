@@ -8,6 +8,7 @@
 | --- | --- |
 | `index.html` | **首页（= Grand Piano 粒子流变装置）**。three.js 点云钢琴：形态演化 / 条纹溶解 / curl-noise 星云 |
 | `works.html` | **作品页：能量脊柱**（首页左上的 ART WORKS 跳转目标）。整条脊柱由代码生成：曲线 + 环状骨节 + 螺旋能量髓，鼠标驱动弯曲 |
+| `work-01.html` | **作品详情页：WORK 01 / Rigetto del trapianto**。`works.html` 第一件魔方作品的 VIEW PROJECT 目标；整页背景就是 `asset/picture/` 里的那张照片，返回键回画廊 |
 | `video-bg.html` | 早先的视频背景草稿（全屏循环视频层，内容层待填），当前未接入首页 |
 | `piano.html` | 旧链接的重定向壳：`meta refresh` → `/`，以前分享过的 `/piano.html` 仍能打开 |
 | `video-options.html` | 星空视频素材候选页：Mixkit 免费素材清单，附冷调、留白、杂乱度抽帧数据 |
@@ -73,8 +74,11 @@ apex（`@`）用 A 记录，值同样在该页面给出（现在是一组 Vercel
 
 - `asset/model/grand-piano.glb`（15.7 MB）—— 钢琴点云的采样源，首页 `index.html` 必需；缺失时页面会给出兜底提示
 - `asset/video/12336965-hd_1920_1028_60fps.mp4`（14.1 MB）—— 首页背景视频
-- `works/video/*.mp4` —— 成片素材，单个文件 193 MB 超过 GitHub 的 100 MB 单文件上限，**未纳入版本库**。
-  需要时用 Git LFS 接管：
+- `asset/model/`（`magic_cube.glb` / `work2.png` / `less_25mb.glb` / `OAK+tree.glb`）、`asset/picture/`、`asset/ui/` —— `works.html` / `work-01.html` 用的模型、贴图与胶囊组件
+- `asset/audio/*.flac` —— 音频素材，暂未接入页面
+- **作品成片不进版本库**：`work-01.html` 的正片是本地 mp4（`<video>` + 自绘控制条），母版 `Rigetto del trapianto(1).mp4`（193 MB）超过 GitHub 单文件 100 MB 上限，只留在本机（`works/video/` 与 `asset/video/` 各一份），已在 `.gitignore` 里挡掉。
+  所以本地预览正常，但从仓库构建的线上站（GitHub Pages / Netlify / Vercel 的 Git 集成）拿不到这支片子 —— 要上线就把它压到 40 MB 上下再提交（`ffmpeg -i 源 -c:v libx264 -crf 23 -preset slow -movflags +faststart`），或者用 Git LFS / 直接把整个目录拖上去部署。
+  真要把它纳入版本库，改用 Git LFS：
 
 ```bash
 git lfs install
@@ -105,6 +109,22 @@ git add .gitattributes works/video
 - 交互：鼠标 / 手指移动 → 弯曲并带过冲回弹；点击 / 空格 → `surge` 涌动（同时抬材质亮度、点亮度与泛光）；空闲 2.5 秒后目标点沿李萨如曲线自己游走，画面不会冻住
 - 响应式：窄屏不用"手感系数"，按横向可视范围反算相机距离 `d = 3.3 / (tan(fov/2) · aspect)`，并封顶 1.75 倍
 - 语言开关与首页共用 `localStorage['piano.lang']`，两页来回跳语言不乱
+
+## 作品详情页（work-01.html）技术要点
+
+- 入口：`works.html` 第一件作品（魔方）的 `WORKS[0].href = 'work-01.html'`；点击作品或触摸端常驻的 `VIEW PROJECT` 都会跳过来
+- 背景：`asset/picture/image-1787499562685.png`（1672×941）铺满整屏（`object-fit: cover`），叠一层压暗渐变 + 扫描线，保证四角 HUD 可读
+- 与画廊同一套 HUD：胶囊返回键（左上）、`ART WORKS · 01 / 03`（右上）、作品名（左下）、IT / EN 开关（右下）
+- 标题：主标题跟当前语言走，副标题自动显示另一种语言；语言与首页 / `works.html` 共用 `localStorage['piano.lang']`
+- 载入：照片 `decode()` 完成后才撤黑帘；失败或超时 3.2s 也会撤层，不会一直黑着
+- 正片：本机 mp4 `asset/video/Rigetto del trapianto(1).mp4`（193 MB 母版）走 `<video preload="metadata" playsinline>`，封面 `asset/picture/rigetto-poster-18s.jpg`（成片第 18 秒那一帧）压在画面上，中央是站点胶囊组件的大号播放键
+- 播放器（自绘，四种状态写在 `.player[data-state]` 上：`idle / playing / paused / ended`）：
+  - 点封面任意处或播放胶囊开始播；底部浮出一条胶囊控制条 —— 时间 / 进度 / 暂停 / 全屏
+  - 进度条可点击跳转、按住拖动，键盘 ←/→ 各 5 秒、Home / End 到首尾，空格播放 / 暂停
+  - 全屏是 `.player` 整块 `requestFullscreen()`，画面按 16:9 居中，控制条跟着画面走
+  - 视频出错（文件没跟着部署）时退回封面，不显示空控制条
+- 返回：优先 `history.back()` 回到 bfcache 里的画廊（模型与翻页位置原样），直接打开本页时才整页载入 `works.html`；Esc 同效（离场前先 `pause()` 并归零，声音不会继续）
+- 无构建、无依赖：只引 `asset/ui/capsule.css`、`capsule-combo.css` 与对应 JS
 
 ## 素材来源
 

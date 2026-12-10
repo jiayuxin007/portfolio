@@ -1,0 +1,450 @@
+/* ============================================================================
+   胶囊按钮 / 胶囊导航框（Capsule）
+   ----------------------------------------------------------------------------
+   纯 CSS 组件，不依赖任何框架。命名空间全部落在 .cap / .cap-group 下，
+   页面里原有的类名一个都不碰，可以整块搬走复用。
+
+   结构（一个胶囊 = 一个 <a> 或 <button>，里面放一行文字槽）：
+     <a class="cap cap--nav cap--hud" href="...">
+       <span class="cap__row">
+         <span class="cap__label">ART WORKS</span>   ← 主文字，可为空
+         <span class="cap__meta">02</span>          ← 右侧副文字，可为空
+       </span>
+     </a>
+
+     <div class="cap-group">                        ← 胶囊容器（分段开关）
+       <button class="cap cap--sm is-active">EN</button>
+       <button class="cap cap--sm">IT</button>
+     </div>
+
+   一、想快速调的东西（都在下面的变量里，页面里同名覆盖即可）
+     --cap-bg / --cap-bg-hover / --cap-bg-active   底色（悬停 / 按下时的亮度）
+     --cap-fg / --cap-fg-hover                      文字色
+     --cap-ring-a / -b / -c                         渐变描边的三个色标
+     --cap-ring-w                                   描边粗细（1px）
+     --cap-glow / --cap-glow-hover                  外发光强度
+     --cap-blur                                     毛玻璃强度
+     --cap-pad-x / --cap-pad-y / --cap-gap          内边距与两段文字的间距
+     --cap-dur / --cap-ease                         过渡时长与缓动
+   二、悬停亮度是一组叠加效果（底、字、描边、发光同时抬），靠 transition 平滑；
+       不做 filter: brightness() —— 它会和 backdrop-filter 打架，毛玻璃会掉。
+   ========================================================================== */
+
+/* ---------------------------------------------------------------- 设计变量 */
+.cap,
+.cap-group {
+  /* 底色 */
+  --cap-bg:         rgba(12, 16, 24, 0.72);
+  --cap-bg-hover:   rgba(22, 33, 48, 0.88);
+  --cap-bg-active:  rgba(34, 50, 70, 0.92);
+
+  /* 文字 */
+  --cap-fg:         rgba(226, 246, 255, 0.82);
+  --cap-fg-hover:   #ffffff;
+  --cap-fg-dim:     rgba(150, 232, 255, 0.52);
+
+  /* 选中态（分段开关里"当前这一项"）：反相成实心电光青 */
+  --cap-on-bg:      rgba(0, 240, 255, 0.86);
+  --cap-on-fg:      #03151c;
+
+  /* 渐变描边：青 → 紫 → 极淡青 → 青，绕一圈正好闭合，不会出现断口 */
+  --cap-ring-a:     rgba(0, 255, 255, 0.62);
+  --cap-ring-b:     rgba(154, 92, 255, 0.52);
+  --cap-ring-c:     rgba(122, 222, 255, 0.34);
+  --cap-ring-w:     1px;
+  --cap-ring-hover: linear-gradient(115deg, #8ffdff 0%, #d9c6ff 40%, #ffffff 60%, #6ef0ff 100%);
+
+  /* 发光：平时几乎看不见，悬停时抬起来 */
+  --cap-glow:       0 0 18px rgba(0, 255, 255, 0.10),
+                    inset 0 0 14px rgba(0, 255, 255, 0.04);
+  --cap-glow-hover: 0 0 26px rgba(0, 255, 255, 0.26),
+                    0 0 60px rgba(120, 92, 255, 0.18),
+                    inset 0 0 18px rgba(0, 255, 255, 0.10);
+
+  /* 尺寸与排版 */
+  --cap-fs:         11px;
+  --cap-ls:         0.16em;
+  --cap-pad-x:      18px;
+  --cap-pad-y:      11px;
+  --cap-gap:        10px;
+  --cap-min-h:      38px;
+
+  /* 动效 */
+  --cap-dur:        0.26s;
+  --cap-ease:       cubic-bezier(0.22, 0.61, 0.36, 1);
+
+  /* 毛玻璃：底下的画面越亮，这层越明显；不想要就覆盖成 none */
+  --cap-blur:       blur(10px) saturate(150%);
+
+  /* 字体栈：项目现有的点阵字优先，回退到几何无衬线 / 等宽 */
+  --cap-font: 'Press Start 2P', 'Zpix', 'Michroma', 'Rajdhani',
+              system-ui, -apple-system, 'Segoe UI Variable', 'Helvetica Neue',
+              ui-monospace, 'SFMono-Regular', Consolas, monospace;
+}
+
+/* ---------------------------------------------------------------- 胶囊本体 */
+.cap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+
+  margin: 0;
+  padding: var(--cap-pad-y) var(--cap-pad-x);
+  min-height: var(--cap-min-h);
+  appearance: none;
+  -webkit-appearance: none;
+  border: 0;
+  border-radius: 9999px;
+
+  /* 极淡的上高光：让"玻璃片"有厚度，而不是一块平涂的灰 */
+  background-color: var(--cap-bg);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0) 62%);
+  box-shadow: var(--cap-glow);
+
+  color: var(--cap-fg);
+  font-family: var(--cap-font);
+  font-size: var(--cap-fs);
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: var(--cap-ls);
+  font-variant-numeric: tabular-nums;    /* 数字等宽，切文案时宽度不跳 */
+  text-align: center;
+  text-decoration: none;
+  white-space: nowrap;                   /* 任何长度都不换行 */
+
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+
+  -webkit-backdrop-filter: var(--cap-blur);
+  backdrop-filter: var(--cap-blur);
+
+  transition:
+    color var(--cap-dur) var(--cap-ease),
+    background-color var(--cap-dur) var(--cap-ease),
+    box-shadow var(--cap-dur) var(--cap-ease),
+    opacity var(--cap-dur) var(--cap-ease),
+    transform var(--cap-dur) var(--cap-ease);
+}
+
+
+/* ------------------------------------------------------- 1px 渐变细描边
+   用 padding 1px + mask 掏空中间，比 border-image 可靠：
+   border-image 不跟着 border-radius 走，圆角处会露出直角，这里不会。
+   两层完全同形的 pseudo 叠着：
+     ::before  常驻的"暗描边"
+     ::after   悬停时淡入的"亮描边"（用 opacity 过渡，渐变本身没法 transition）
+   两张都在 inset:0，永不溢出胶囊轮廓。 */
+.cap::before,
+.cap::after,
+.cap-group::before,
+.cap-group::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;       /* pseudo 不继承 box-sizing，必须自己写 */
+  padding: var(--cap-ring-w);
+  border-radius: inherit;
+  pointer-events: none;
+
+  /* 挖空中间，只留 1px 的环 */
+  -webkit-mask-image: linear-gradient(#000 0 0), linear-gradient(#000 0 0);
+  -webkit-mask-clip: content-box, border-box;
+  -webkit-mask-composite: xor;
+  mask-image: linear-gradient(#000 0 0), linear-gradient(#000 0 0);
+  mask-clip: content-box, border-box;
+  mask-composite: exclude;
+
+  transition: opacity var(--cap-dur) var(--cap-ease);
+}
+
+.cap::before,
+.cap-group::before {
+  background: linear-gradient(115deg,
+    var(--cap-ring-a) 0%,
+    var(--cap-ring-b) 38%,
+    var(--cap-ring-c) 62%,
+    var(--cap-ring-a) 100%);
+  opacity: 0.9;
+}
+
+.cap::after,
+.cap-group::after {
+  background: var(--cap-ring-hover);
+  opacity: 0;
+}
+
+/* ---------------------------------------------------------------- 文字槽 */
+.cap__row {
+  position: relative;          /* 压在上面两层描边之上 */
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--cap-gap);
+  min-width: 0;
+}
+
+.cap__label,
+.cap__meta {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+/* letter-spacing 会在最后一个字符后面也留一份空隙，让文字看起来偏左；
+   用等量的负边距抵掉，单段文字的胶囊就能真正居中（有 meta 时正好抵进 gap）。 */
+.cap__label {
+  margin-right: calc(var(--cap-ls) * -1);
+}
+
+.cap__meta {
+  margin-right: -0.1em;   /* meta 自己的 letter-spacing 是 0.1em，等量抵掉 */
+}
+
+/* 空槽直接不参与排版：一侧留空时，另一侧仍然居中，gap 也不会留出假空隙 */
+.cap__label:empty,
+.cap__meta:empty {
+  display: none;
+}
+
+.cap__meta {
+  font-size: 0.78em;
+  letter-spacing: 0.1em;
+  color: var(--cap-fg-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 两段文字之间一根极淡的竖线（没有 meta 时自然消失） */
+.cap__meta:not(:empty)::before {
+  content: '';
+  display: inline-block;
+  width: 1px;
+  height: 0.95em;
+  margin-right: var(--cap-gap);
+  vertical-align: -0.1em;
+  background: currentColor;
+  opacity: 0.28;
+}
+
+/* 左侧文字为空时只剩一段字，中间就不该再画分隔线 */
+.cap__label:empty + .cap__meta::before {
+  display: none;
+}
+
+/* ------------------------------------------------------------ 悬停亮度
+   只在真的能 hover 的设备上生效：触屏点完不会留下一个"卡住的亮状态"。 */
+@media (hover: hover) and (pointer: fine) {
+  .cap:hover:not(:disabled):not([aria-disabled='true']) {
+    background-color: var(--cap-bg-hover);
+    color: var(--cap-fg-hover);
+    box-shadow: var(--cap-glow-hover);
+    text-shadow: 0 0 9px rgba(0, 255, 255, 0.45);
+  }
+  .cap:hover::after,
+  .cap-group:hover::after {
+    opacity: 1;
+  }
+}
+
+/* 键盘聚焦：和悬停同一套提亮，外加一圈可辨识的焦点环 */
+.cap:focus-visible {
+  outline: none;
+  background-color: var(--cap-bg-hover);
+  color: var(--cap-fg-hover);
+  box-shadow: var(--cap-glow-hover), 0 0 0 2px rgba(120, 240, 255, 0.55);
+  text-shadow: 0 0 9px rgba(0, 255, 255, 0.45);
+}
+
+.cap:focus-visible::after {
+  opacity: 1;
+}
+
+/* 按下 */
+.cap:active:not(:disabled):not([aria-disabled='true']) {
+  background-color: var(--cap-bg-active);
+  transform: translateY(1px) scale(0.994);
+}
+
+/* 选中 / 激活态（分段开关的当前项，或 toggle 已打开） */
+.cap.is-active,
+.cap[aria-pressed='true'] {
+  background-color: var(--cap-on-bg);
+  background-image: none;
+  color: var(--cap-on-fg);
+  text-shadow: none;
+  box-shadow:
+    0 0 18px rgba(0, 255, 255, 0.38),
+    inset 0 0 10px rgba(255, 255, 255, 0.35);
+}
+
+.cap.is-active::before,
+.cap[aria-pressed='true']::before {
+  opacity: 0;
+}
+
+.cap.is-active:hover,
+.cap[aria-pressed='true']:hover {
+  color: var(--cap-on-fg);
+  text-shadow: none;
+}
+
+/* 禁用 */
+.cap:disabled,
+.cap[aria-disabled='true'],
+.cap.is-disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+  color: var(--cap-fg);
+  background-color: var(--cap-bg);
+  box-shadow: none;
+  transform: none;
+  text-shadow: none;
+}
+
+.cap:disabled::after,
+.cap[aria-disabled='true']::after,
+.cap.is-disabled::after {
+  opacity: 0;
+}
+
+/* ---------------------------------------------------------------- 尺寸档
+   --nav  HUD 顶部导航（默认，38px 高，和原来那块锚点按钮等高）
+   --sm   分段开关 / 紧凑按钮
+   --lg   需要强调的大号按钮
+   想改高度只动 min-height，不要动 padding —— 文字垂直居中由 flex 保证。 */
+.cap--nav {
+  --cap-fs: 11px;
+  --cap-ls: 0.16em;
+  --cap-min-h: 38px;
+  --cap-pad-x: 18px;
+  --cap-pad-y: 0px;
+}
+
+.cap--sm {
+  --cap-fs: 9px;
+  --cap-ls: 0.14em;
+  --cap-min-h: 26px;
+  --cap-pad-x: 11px;
+  --cap-pad-y: 0px;
+  --cap-gap: 6px;
+}
+
+.cap--lg {
+  --cap-fs: 13px;
+  --cap-ls: 0.18em;
+  --cap-min-h: 46px;
+  --cap-pad-x: 26px;
+  --cap-pad-y: 0px;
+}
+
+/* 像素风模式：项目原有的 HUD 语言（点阵字关掉一切平滑） */
+.cap--hud {
+  image-rendering: pixelated;
+  -webkit-font-smoothing: none;
+  font-smooth: never;
+  text-rendering: geometricPrecision;
+}
+
+/* ------------------------------------------------------------ 胶囊容器
+   分段开关的外框：和 .cap 同一套底 / 描边 / 毛玻璃，只是里面装了一排小胶囊。
+   .cap-group > .cap 自己不再画描边，否则就是双层边框。 */
+.cap-group {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 9999px;
+
+  background-color: var(--cap-bg);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0) 62%);
+  box-shadow: var(--cap-glow);
+
+  -webkit-backdrop-filter: var(--cap-blur);
+  backdrop-filter: var(--cap-blur);
+
+  transition:
+    background-color var(--cap-dur) var(--cap-ease),
+    box-shadow var(--cap-dur) var(--cap-ease);
+}
+
+.cap-group > .cap {
+  background-color: transparent;
+  background-image: none;
+  box-shadow: none;
+  color: var(--cap-fg-dim);
+}
+
+.cap-group > .cap::before,
+.cap-group > .cap::after {
+  display: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .cap-group > .cap:hover:not(:disabled):not([aria-disabled='true']) {
+    background-color: rgba(0, 255, 255, 0.10);
+    box-shadow: none;
+  }
+}
+
+.cap-group > .cap.is-active,
+.cap-group > .cap[aria-pressed='true'] {
+  background-color: var(--cap-on-bg);
+  color: var(--cap-on-fg);
+  box-shadow: 0 0 14px rgba(0, 255, 255, 0.30);
+}
+
+/* ---------------------------------------------------------------- 无障碍 */
+/* 系统开了"减少动态效果"就整组关掉过渡，只留状态本身 */
+@media (prefers-reduced-motion: reduce) {
+  .cap,
+  .cap::before,
+  .cap::after,
+  .cap-group,
+  .cap-group::before,
+  .cap-group::after {
+    transition: none;
+  }
+  .cap:active:not(:disabled):not([aria-disabled='true']) {
+    transform: none;
+  }
+}
+
+/* 高对比度 / 强制颜色模式：描边由系统接管，别让渐变把它吃掉 */
+@media (forced-colors: active) {
+  .cap,
+  .cap-group {
+    border: 1px solid ButtonBorder;
+    background-image: none;
+    backdrop-filter: none;
+  }
+  .cap::before,
+  .cap::after,
+  .cap-group::before,
+  .cap-group::after {
+    display: none;
+  }
+}
+
+/* --------------------------------------------------------- 默认窄屏收缩
+   页面里如果有自己的 @media，写在 <link> 之后就能覆盖这里。 */
+@media (max-width: 720px) {
+  .cap--nav {
+    --cap-fs: 9px;
+    --cap-ls: 0.12em;
+    --cap-min-h: 32px;
+    --cap-pad-x: 14px;
+  }
+  .cap--sm {
+    --cap-fs: 8px;
+    --cap-pad-x: 8px;
+    --cap-min-h: 22px;
+  }
+  .cap-group {
+    gap: 3px;
+    padding: 3px;
+  }
+}

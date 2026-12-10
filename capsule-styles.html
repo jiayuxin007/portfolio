@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>50 种按钮风格 · CAPSULE VARIANT LAB</title>
+<link rel="icon" href="data:,">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+
+<!-- 组件本体 + 50 种风格皮（风格文件叠在组件之后，只覆盖"长相"） -->
+<link rel="stylesheet" href="asset/ui/capsule.css">
+<link rel="stylesheet" href="asset/ui/capsule-variants.css">
+<!-- G 组那颗 .v51 的规则在单独的文件里（主站全局用的也是同一份，只是作用域
+     从 .v51 换成 .skin-combo .cap）。必须排在 variants 之后。 -->
+<link rel="stylesheet" href="asset/ui/capsule-combo.css">
+
+<style>
+  /* 这一页只是陈列台，和组件无关 */
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    padding: clamp(20px, 3.2vw, 44px) clamp(14px, 3vw, 44px) 110px;
+    background:
+      radial-gradient(1100px 640px at 80% -10%, rgba(0, 150, 230, 0.16), transparent 62%),
+      radial-gradient(880px 560px at 4% 6%, rgba(118, 86, 255, 0.12), transparent 66%),
+      radial-gradient(1000px 720px at 46% 116%, rgba(255, 120, 40, 0.10), transparent 64%),
+      #04060b;
+    color: #c8e6f4;
+    font: 400 14px/1.72 "Helvetica Neue", Inter, system-ui, -apple-system,
+      "PingFang SC", "Microsoft YaHei", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* 星野 + 坐标网格：极暗底上的两层"空气"，钉在视口上不跟内容滚 */
+  body::before,
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+  }
+  body::before {
+    opacity: 0.8;
+    background-image:
+      radial-gradient(1px 1px at 18% 24%, rgba(255, 255, 255, 0.85), transparent),
+      radial-gradient(1px 1px at 62% 71%, rgba(180, 230, 255, 0.70), transparent),
+      radial-gradient(1.2px 1.2px at 83% 33%, rgba(255, 225, 190, 0.65), transparent),
+      radial-gradient(1px 1px at 37% 87%, rgba(255, 255, 255, 0.50), transparent);
+    background-size: 340px 280px, 420px 360px, 520px 440px, 640px 560px;
+    background-repeat: repeat;
+  }
+  body::after {
+    background-image:
+      linear-gradient(90deg, rgba(120, 200, 255, 0.05) 1px, transparent 1px),
+      linear-gradient(180deg, rgba(120, 200, 255, 0.05) 1px, transparent 1px);
+    background-size: 46px 46px;
+    -webkit-mask-image: radial-gradient(130% 90% at 50% 0%, #000 26%, transparent 76%);
+    mask-image: radial-gradient(130% 90% at 50% 0%, #000 26%, transparent 76%);
+  }
+
+  .wrap { position: relative; z-index: 1; max-width: 1380px; margin: 0 auto; }
+
+  /* ---------------------------------------------------------------- 页头 */
+  .hd {
+    padding-bottom: 24px;
+    border-bottom: 1px solid rgba(120, 200, 255, 0.10);
+  }
+  .hd__kick {
+    margin: 0 0 14px;
+    font-family: ui-monospace, Consolas, monospace;
+    font-size: 10px;
+    letter-spacing: 0.34em;
+    text-transform: uppercase;
+    color: rgba(110, 240, 255, 0.55);
+  }
+  .hd h1 {
+    margin: 0;
+    font-family: 'Press Start 2P', monospace;
+    font-size: clamp(14px, 2.1vw, 24px);
+    line-height: 1.6;
+    letter-spacing: 0.05em;
+    color: #eafcff;
+  }
+  .hd h1 b { font-weight: 400; color: #8ffdff; }
+  .hd h1 i { font-style: normal; color: rgba(255, 180, 110, 0.85); }
+  .hd__lead {
+    margin: 16px 0 0;
+    max-width: 76ch;
+    font-size: 13px;
+    color: rgba(190, 220, 235, 0.55);
+  }
+  .hd__lead em { font-style: normal; color: rgba(150, 232, 255, 0.75); }
+  .hd__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 24px;
+    margin: 18px 0 0;
+    font-family: ui-monospace, Consolas, monospace;
+    font-size: 10.5px;
+    letter-spacing: 0.12em;
+    color: rgba(160, 200, 220, 0.42);
+  }
+  .hd__meta b { font-weight: 400; color: rgba(255, 180, 110, 0.70); }
+
+  /* ---------------------------------------------------------------- 分组 */
+  .sec { margin: 42px 0 0; }
+  .sec__hd {
+    display: flex;
+    align-items: baseline;
+    gap: 11px;
+    margin: 0 0 15px;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: rgba(150, 232, 255, 0.48);
+  }
+  .sec__hd b {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 9px;
+    font-weight: 400;
+    letter-spacing: 0;
+    color: rgba(110, 240, 255, 0.78);
+  }
+  .sec__hd em {
+    font-style: normal;
+    font-size: 9px;
+    letter-spacing: 0.18em;
+    color: rgba(140, 180, 200, 0.32);
+  }
+  .sec__hd i {
+    margin-left: auto;
+    font-style: normal;
+    font-family: ui-monospace, Consolas, monospace;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    color: rgba(140, 180, 200, 0.30);
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 13px;
+  }
+
+  /* ---------------------------------------------------------------- 单元 */
+  .cell {
+    position: relative;
+    padding: 12px 14px 16px;
+    border-radius: 14px;
+    border: 1px solid rgba(120, 200, 255, 0.075);
+    background: linear-gradient(180deg, rgba(10, 15, 22, 0.72), rgba(6, 9, 14, 0.42));
+    transition: border-color 0.3s, box-shadow 0.3s, background 0.3s;
+  }
+  .cell:hover {
+    border-color: rgba(120, 240, 255, 0.20);
+    box-shadow: 0 10px 30px -18px rgba(0, 180, 255, 0.55);
+  }
+  .cell__hd { display: flex; align-items: baseline; gap: 8px; margin: 0; }
+  .cell__hd b {
+    font-family: ui-monospace, Consolas, monospace;
+    font-size: 10.5px;
+    font-weight: 400;
+    color: rgba(110, 240, 255, 0.58);
+  }
+  .cell__hd span { font-size: 12.5px; letter-spacing: 0.02em; color: rgba(214, 238, 248, 0.80); }
+  .cell__hd em {
+    margin-left: auto;
+    font-style: normal;
+    font-size: 9px;
+    letter-spacing: 0.14em;
+    color: rgba(150, 190, 210, 0.34);
+  }
+  .cell__stage {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 78px;
+  }
+
+  /* 点一下 = 收藏一个方案 */
+  .cell.is-picked {
+    border-color: rgba(110, 240, 255, 0.45);
+    background: linear-gradient(180deg, rgba(12, 22, 30, 0.82), rgba(6, 12, 16, 0.50));
+  }
+  .cell.is-picked .cell__hd b { color: #8ffdff; }
+  .cell.is-picked::after {
+    content: 'PICKED';
+    position: absolute;
+    top: -8px;
+    right: 12px;
+    padding: 2px 7px;
+    border-radius: 4px;
+    background: rgba(110, 240, 255, 0.92);
+    color: #04161d;
+    font-family: ui-monospace, Consolas, monospace;
+    font-size: 8.5px;
+    letter-spacing: 0.18em;
+  }
+
+  /* ------------------------------------------------------------ G 组合预览
+     这一块不在 .grid 里：读数 / 收藏计数仍然只算那 50 颗，组合是外加的一颗。 */
+  .combo {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    gap: 16px;
+    padding: 16px;
+    border-radius: 16px;
+    border: 1px solid rgba(120, 200, 255, 0.12);
+    background: linear-gradient(180deg, rgba(12, 18, 26, 0.76), rgba(6, 9, 14, 0.44));
+  }
+  .combo__stage {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    min-height: 176px;
+    padding: 24px 18px;
+    border-radius: 12px;
+    border: 1px solid rgba(120, 200, 255, 0.09);
+    background:
+      radial-gradient(120% 90% at 20% -10%, rgba(0, 160, 230, 0.18), transparent 62%),
+      radial-gradient(120% 90% at 84% 112%, rgba(255, 130, 40, 0.15), transparent 60%),
+      radial-gradient(70% 70% at 50% 50%, rgba(120, 90, 255, 0.12), transparent 72%),
+      #05080e;
+  }
+  /* 舞台自带一层坐标网格：毛玻璃有东西可以糊，才不会糊成一块死色 */
+  .combo__stage::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background-image:
+      linear-gradient(90deg, rgba(120, 200, 255, 0.07) 1px, transparent 1px),
+      linear-gradient(180deg, rgba(120, 200, 255, 0.07) 1px, transparent 1px);
+    background-size: 26px 26px;
+    pointer-events: none;
+  }
+  .combo__side {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 12px;
+    min-width: 0;
+  }
+  .combo__legend {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(218px, 1fr));
+    gap: 4px 18px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 12.5px;
+    color: rgba(190, 220, 235, 0.52);
+  }
+  .combo__legend li { display: flex; align-items: baseline; gap: 8px; }
+  .combo__legend b {
+    flex: none;
+    font-family: ui-monospace, Consolas, monospace;
+    font-size: 10px;
+    font-weight: 400;
+    color: rgba(110, 240, 255, 0.62);
+  }
+  .combo__legend em { font-style: normal; color: rgba(255, 180, 110, 0.60); }
+  .combo__note {
+    margin: 0;
+    padding-top: 10px;
+    border-top: 1px solid rgba(120, 200, 255, 0.10);
+    font-family: ui-monospace, Consolas, monospace;
+    font-size: 10.5px;
+    line-height: 1.85;
+    letter-spacing: 0.06em;
+    color: rgba(160, 200, 220, 0.40);
+  }
+  .combo__note b { font-weight: 400; color: rgba(150, 232, 255, 0.62); }
+
+  /* ---------------------------------------------------------------- HUD 读数 */
+  .hud {
+    position: fixed;
+    right: clamp(12px, 2vw, 26px);
+    bottom: clamp(12px, 2vw, 26px);
+    z-index: 5;
+    min-width: 246px;
+    padding: 10px 14px 11px;
+    border-radius: 12px;
+    border: 1px solid rgba(120, 240, 255, 0.16);
+    background: rgba(6, 10, 16, 0.82);
+    box-shadow: 0 0 24px rgba(0, 180, 255, 0.12), inset 0 0 18px rgba(0, 200, 255, 0.05);
+    -webkit-backdrop-filter: blur(12px) saturate(140%);
+    backdrop-filter: blur(12px) saturate(140%);
+    font-family: ui-monospace, Consolas, monospace;
+    font-size: 10.5px;
+    letter-spacing: 0.08em;
+    color: rgba(170, 210, 230, 0.50);
+  }
+  .hud p { display: flex; align-items: baseline; gap: 10px; margin: 0; line-height: 1.9; }
+  .hud span { width: 52px; color: rgba(110, 240, 255, 0.45); }
+  .hud b {
+    flex: 1;
+    font-weight: 400;
+    color: rgba(226, 250, 255, 0.92);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .hud i { font-style: normal; color: rgba(140, 180, 200, 0.35); }
+  .hud__hint {
+    margin-top: 6px;
+    padding-top: 7px;
+    border-top: 1px solid rgba(120, 200, 255, 0.10);
+    font-size: 9.5px;
+    letter-spacing: 0.14em;
+    color: rgba(255, 180, 110, 0.45);
+  }
+  .hud__hint span { width: auto; color: inherit; }
+
+  /* ---------------------------------------------------------------- 页脚 */
+  .ft {
+    position: relative;
+    z-index: 1;
+    max-width: 1380px;
+    margin: 54px auto 0;
+    padding-top: 20px;
+    border-top: 1px solid rgba(120, 200, 255, 0.10);
+    font-size: 12px;
+    color: rgba(190, 220, 235, 0.42);
+  }
+  .ft code {
+    font-family: ui-monospace, Consolas, monospace;
+    font-size: 11px;
+    color: rgba(150, 232, 255, 0.70);
+  }
+  .ft p { margin: 0 0 8px; }
+  .ft p:last-child { margin-bottom: 0; }
+
+  @media (max-width: 720px) {
+    .grid { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+    .cell { padding: 10px 11px 13px; }
+    .cell__stage { min-height: 66px; }
+    .combo { grid-template-columns: minmax(0, 1fr); padding: 12px; }
+    .combo__stage { min-height: 140px; padding: 18px 12px; }
+    .hud { position: static; margin: 26px auto 0; max-width: 1380px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <!-- ================================================================ 页头 -->
+  <header class="hd">
+    <p class="hd__kick">CAPSULE · VARIANT LAB · 50</p>
+    <h1>50 <i>种</i> 按钮风格 <b>//</b> BUTTON VARIANTS</h1>
+    <p class="hd__lead">
+      全部基于 <em>asset/ui/capsule.css</em> 的同一套骨架 —— 几何、文字槽、五种状态（悬停 / 聚焦 / 按下 / 选中 / 禁用）都不变，
+      只换皮。方向：极暗深空底、冷暖光影对比、克制科技 HUD、沉浸式交互。
+      鼠标停上去看状态，点一下可以收藏，右下角读数会跟着走。
+      最上面的 <em>G 组</em> 不是第 51 种皮肤，而是把其中六种压进同一颗胶囊的叠加实验。
+    </p>
+    <p class="hd__meta">
+      <span>RING · 1px MASKED</span>
+      <span>FONT · PIXEL / MONO</span>
+      <span>MOTION · REDUCED-SAFE</span>
+      <span>COMBO · 51</span>
+    </p>
+  </header>
+
+  <!-- ======================================================= G 组合（51） -->
+  <section class="sec">
+    <h2 class="sec__hd"><b>G</b> 组合 <em>FUSION · 04 + 11 + 21 + 33 + 40 + 49</em> <i>51</i></h2>
+    <div class="combo">
+      <div class="combo__stage">
+        <button class="cap cap--lg v51" type="button" data-no="51" data-zh="组合" data-en="FUSION">
+          <span class="cap__row"><span class="cap__label">GLITCH HOLO</span></span>
+          <i class="fx" aria-hidden="true"></i>
+        </button>
+        <button class="cap cap--nav v51" type="button" data-no="51" data-zh="组合" data-en="FUSION">
+          <span class="cap__row"><span class="cap__label">SIGNAL</span></span>
+          <i class="fx" aria-hidden="true"></i>
+        </button>
+      </div>
+      <div class="combo__side">
+        <ul class="combo__legend">
+          <li><b>04</b>双色玻璃 <em>左冷右暖的底</em></li>
+          <li><b>11</b>冷撞暖 <em>描边悬停滑动</em></li>
+          <li><b>21</b>扫描线 <em>冷光常驻巡场</em></li>
+          <li><b>33</b>激光 <em>2px 光束反向巡场</em></li>
+          <li><b>40</b>全息 <em>虹彩贴膜漂移</em></li>
+          <li><b>49</b>故障切片 <em>悬停跳片 + 字错位</em></li>
+        </ul>
+        <p class="combo__note">
+          常驻三路：扫场 3.6s（左→右）、激光 3.6s（右→左，正好错身）、虹彩 16s。<br>
+          悬停三路：<b>描边撞一下</b> · <b>上下两片故障跳片</b> · <b>字裂成青/暖双影</b>；<br>
+          整颗还继承组件的悬停亮环、聚焦环、按下回弹与禁用态。
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ A 深空玻璃 -->
+  <section class="sec">
+    <h2 class="sec__hd"><b>A</b> 深空玻璃 <em>DEEP-SPACE GLASS</em> <i>01 – 08</i></h2>
+    <div class="grid">
+
+      <article class="cell">
+        <p class="cell__hd"><b>01</b><span>极夜玻璃</span><em>NIGHT GLASS</em></p>
+        <div class="cell__stage"><button class="cap cap--nav v01"><span class="cap__row"><span class="cap__label">NIGHT</span></span></button></div>
+      </article>
+
+      <article class="cell">
+        <p class="cell__hd"><b>02</b><span>冷雾玻璃</span><em>COLD MIST</em></p>
+        <div class="cell__stage"><button class="cap cap--nav v02"><span class="cap__row"><span class="cap__label">COLD MIST</span></span></button></div>
+      </article>
+
+      <article class="cell">
+        <p class="cell__hd"><b>03</b><span>暖砂玻璃</span><em>WARM SAND</em></p>
+        <div class="cell__stage"><button class="cap cap--nav v03"><span class="cap__row"><span class="cap__label">WARM SAND</span></span></button></div>
+      </article>
+
+      <article class="cell">
+        <p class="cell__hd"><b>04</b><span>双色玻璃</span><em>SPLIT TEMP</em></p>
+        <div class="cell__stage"><button class="cap cap--nav v04"><span class="cap__row"><span class="cap__label">SPLIT</span></span></button></div>
+      </article>
+
+      <article class="cell">
+        <p class="cell__hd"><b>05</b><span>磨砂矿物</span><em>MINERAL</em></p>
+        <div class="cell__stage"><button class="cap cap--nav v05"><span class="cap__row"><span class="cap__label">MINERAL</span></span></button></div>
+      </article>
+
+      <article class="cell">
+        <p class="cell__hd"><b>06</b><span>冰面反光</span><em>ICE SHEEN</em></p>
+        <div class="cell__stage"><button class="cap cap--nav v06"><span class="cap__row"><span class="cap__label">ICE</span></span></button></div>
+      </article>
+
+      <article class="cell">
+        <p class="cell__hd"><b>07</b><span>墨玉</span><em>INK JADE</em></p>
+        <div class="cell__stage"><button class="cap cap--nav v07"><span class="cap__row"><span class="cap__label">JADE</span></span></button></div>
+      </article>
+
+      <article class="cell">
+        <p class="cell__hd"><b>08</b><span>无框幽灵</span><em>GHOST</em></p>
+        <div class="cell__stage"><button class="cap cap--nav v08"><span class="cap__row"><span class="cap__label">GHOST</span></span></button></div>
+      </article>
+
+    </div>
+  </section>
+
+  <!-- ============================================================ B 冷暖光影 -->
+  <section class="sec">
+    <h2 class="sec__hd"><b>B</b> 冷暖光影 <em>TEMPERATURE CONTRAST</em> <i>09 – 16</i></h2>
+    <div class="grid">
+
+      <article class="cell">
+        <p class="cell__hd"><b>09</b><span>冷极光</span><em>AURORA COLD</em></p>
+        <div class="cell__stage"><button class="cap cap--nav v09"><span class="cap__row"><span class="cap__label">AURORA</span></span></button></div>
+      </article>
+
+      <article class="cell">
+        <p class="cell__hd"><b>10</b><span>暖余烬</span><em>EMBER WARM</em></p>
+        <div class="cell__stage"><button class="cap cap--nav v10"><span class="cap__row"><span class="cap__label">EMBER</span></span></button></div>
+      </article>
+
+      <article class="cell">
+        <p class="cell__hd"><b>11</b><span>冷撞暖</span><em>COLLISION</em></p>
+        <div class="cell__stage"><button class="cap cap--nav v11"><span class="cap__row"><span class="cap__label">IMPACT</span></span></button></div>
+      </article>
+
+      <article class="cell">
+        <p class="cell__hd"><b>12</b><span>分割填充</span><em>SEAM FILL</em></p>
+        <div class="cell__stage"><button class="cap cap--nav v12"><span class="cap__row"><span class="cap__label">SEAM</span></span></button></div>
+      </article>
+
+      <article class="cell">
+        <p class="cell__hd"><b>13</b><span>左侧冷光</span><em>EDGE COLD</em></p>
+        <div class="cell__stage"><button class="cap cap--nav v13"><span class="cap__row"><span class="cap__label">EDGE·C</span></span></button></div>
+      </article>
+
+      <article class="cell">
+        <p class="cell__hd"><b>14</b><span>右侧暖光</span><em>EDGE WARM</em></p>
+        <div class="cell__stage"><button class="cap cap--nav v14"><span class="cap__row"><span class="cap__label">EDGE·W</span></span></button></div>
+      </article>
+
+      <article class="cell">
+        <p class="cell__hd"><b>15</b><span>顶光</span><em>TOP LIGHT</em></p>
+        <div class="cell__stage"><button class="cap cap--nav v15"><span class="cap__row"><span class="cap__label">TOP</span></span></button></div>
+      </article>
+
+      <article class="cell">
+        <p class="cell__hd"><b>16</b><span>底光</span><em>BOTTOM LIGHT</em></p>
+        <div class="cell__stage"><button class="cap cap--nav v16"><span class="cap__row"><span class="cap__label">BOTTOM</span></span></button></div>
+      </article>
+
+    </div>
+  </section>
+
+  <!-- ============================================================ C HUD 线框 -->
+  <section class="sec">
+    <h2 class="sec__hd"><b>C</b> HUD 线框 <em>RESTRAINED HUD</em> <i>17 – 26</i></h2>
+    <div class="grid">
+
+      <article class="cell">
+        <p class="cell__hd"><b>17</b><span>取景角标</span><em>BRACKETS</em></p>
+        <div class="cell__stage"><button class="cap cap--nav v17"><span class="cap__row"><span class="cap__label">FRAME</span></span></button></div>
+      </article>
+
+      <article class="cell">
+        <p class="cell__hd"><b>18</b><span>虚线框</span><em>DASHED</em></p>
+        <div class="cell__stage"><button class="cap cap--nav v18"><span class="cap__row"><span class="cap__label">DASHED</span></span></button></div>
+      </article>
+
+      <article class="cell">
+        <p class="cell__hd"><b>19</b><span>双线框</span><em>DOUBLE RING</em></p>
+        <div class="cell__stage"><button class="cap cap--nav v19"><span class="cap__row"><span class="cap__label">DUAL</span></span></button></div>
+      </article>
+
+      <article class="cell">
+        <p class="cell__hd"><b>20</b><span>刻度尺</span><em>RULER</em></p>
+        <div class="cell__stage"><button class="cap cap--nav v20"><span class="cap__row"><span class="cap__label">RULER</span></span></button></div>
+      </article>
+
+      <article class="cell">
+        <p class="cell__hd"><b>21</b><span>扫描线</span><em>SCANLINE</em></p>
+        <div class="cell__stage"><button class="cap cap--nav v21"><span class="cap__row"><span class="cap__label">SCAN</span></span></button></div>
+      </article>
+
+      <article class="cell">
+        <p class="cell__hd"><b>22</b><span>进度载荷</span><em>PAYLOAD</em></p>
+        <div class="cell__stage"><button class="cap cap--nav v22"><span class="cap__row"><span class="cap__label">LOAD</span></span></button></div>
+      </article>
+
+      <article class="cell">
+        <p class="cell__hd"><b>23</b><span>瞄准环</span><em>RETICLE</em></p>
+        <div class="cell__stage"><button class="cap cap--nav v23"><span class="cap__row"><span class="cap__label">AIM</span></span></button></div>
+      </article>
+
+      <article class="cell">
+        <p class="cell__hd"><b>24</b><span>坐标网格</span><em>GRID</em></p>
+        <div class="cell__stage"><button class="cap cap--nav v24"><span class="cap__row"><span class="cap__label">GRID</span></span></button></div>
+      </article>
+
+      <article class="cell">
+        <p class="cell__hd"><b>25</b><span>括号标签</span><em>BRACKET TEXT</em></p>
+        <div class="cell__stage"><button class="cap cap--nav v25"><span class="cap__row"><span class="cap__label">TEXT</span></span></button></div>
+      </article>
+
+      <article class="cell">
+        <p class="cell__hd"><b>26</b><span>切角</span><em>CHAMFER</em></p>
+        <div class="cell__stage"><button class="cap cap--nav v26"><span class="cap__row"><span class="cap__label">CHAMFER</span></span></button></div>
+      </article>
+
+    </div>
+  </section>
+
+  <!-- ============================================================ D 光带粒子 -->
+  <section class="sec">
+    <h2 class="sec__hd"><b>D</b> 光带粒子 <em>LIGHT &amp; PARTICLES</em> <i>27 – 34</i></h2>
+    <div class="grid">
+
+      <article class="cell">
+        <p class="cell__hd"><b>27</b><span>柔光晕</span><em>BLOOM</em></p>
+        <div class="cell__stage"><button class="cap cap--nav v27"><span class="cap__row"><span class="cap__label">BLOOM</span></span></button></div>
+      </article>
+
+      <article class="cell">
+        <p class="cell__hd"><b>28</b><span>呼吸</span><em>BREATHE</em></p>
+        <div class="cell__stage"><button class="cap cap--nav v28"><span class="cap__row"><span class="cap__label">BREATHE</span></span></button></div>
+      </article>
+
+      <article class="cell">
+        <p class="cell__hd"><b>29</b><span>光带扫过</span><em>SHEEN</em></p>
+        <div class="cell__stage"><button class="cap cap--nav v29"><span class="cap__row"><span class="cap__label">SHEEN</span></span></button></div>
+      </article>
+
+      <article class="cell">
+        <p class="cell__hd"><b>30</b><span>星尘</span><em>STAR DUST</em></p>
+        <div class="cell__stage"><button class="cap cap--nav v30"><span class="cap__row"><span class="cap__label">DUST</span></span></button></div>
+      </article>
+
+      <article class="cell">
+        <p class="cell__hd"><b>31</b><span>信号不稳</span><em>FLICKER</em></p>
+        <div class="cell__stage"><button class="cap cap--nav v31"><span class="cap__row"><span class="cap__label">SIGNAL</span></span></button></div>
+      </article>
+
+      <article class="cell">
+        <p class="cell__hd"><b>32</b><span>双环脉冲</span><em>PULSE RINGS</em></p>
+        <div class="cell__stage"><button class="cap cap--nav v32"><span class="cap__row"><span class="cap__label">PULSE</span></span><i class="fx" aria-hidden="true"></i></button></div>
+      </article>
+
+      <article class="cell">
+        <p class="cell__hd"><b>33</b><span>激光</span><em>LASER</em></p>
+        <div class="cell__stage"><button class="cap cap--nav v33"><span class="cap__row"><span class="cap__label">LASER</span></span><i class="fx" aria-hidden="true"></i></button></div>
+      </article>
+
+      <article class="cell">
+        <p class="cell__hd"><b>34</b><span>旋转弧光</span><em>ORBIT ARC</em></p>
+        <div class="cell__stage"><button class="cap cap--nav v34"><span class="cap__row"><span class="cap__label">ARC</span></span><i class="fx" aria-hidden="true"></i></button></div>
+      </article>
+
+    </div>
+  </section>
+
+  <!-- ============================================================ E 材质质感 -->
+  <section class="sec">
+    <h2 class="sec__hd"><b>E</b> 材质质感 <em>MATERIAL</em> <i>35 – 42</i></h2>
+    <div class="grid">
+
+      <article class="cell">
+        <p class="cell__hd"><b>35</b><span>金属拉丝</span><em>BRUSHED</em></p>
+        <div class="cell__stage"><button class="cap cap--nav v35"><span class="cap__row"><span class="cap__label">METAL</span></span></button></div>
+      </article>
+
+      <article class="cell">
+        <p class="cell__hd"><b>36</b><span>碳纤维</span><em>CARBON</em></p>
+        <div class="cell__stage"><button class="cap cap--nav v36"><span class="cap__row"><span class="cap__label">CARBON</span></span></button></div>
+      </article>
+
+      <article class="cell">
+        <p class="cell__hd"><b>37</b><span>陶瓷白</span><em>CERAMIC</em></p>
+        <div class="cell__stage"><button class="cap cap--nav v37"><span class="cap__row"><span class="cap__label">CERAMIC</span></span></button></div>
+      </article>
+
+      <article class="cell">
+        <p class="cell__hd"><b>38</b><span>铬</span><em>CHROME</em></p>
+        <div class="cell__stage"><button class="cap cap--nav v38"><span class="cap__row"><span class="cap__label">CHROME</span></span></button></div>
+      </article>
+
+      <article class="cell">
+        <p class="cell__hd"><b>39</b><span>液态玻璃</span><em>LIQUID GLASS</em></p>
+        <div class="cell__stage"><button class="cap cap--nav v39"><span class="cap__row"><span class="cap__label">LIQUID</span></span></button></div>
+      </article>
+
+      <article class="cell">
+        <p class="cell__hd"><b>40</b><span>全息</span><em>HOLO</em></p>
+        <div class="cell__stage"><button class="cap cap--nav v40"><span class="cap__row"><span class="cap__label">HOLO</span></span></button></div>
+      </article>
+
+      <article class="cell">
+        <p class="cell__hd"><b>41</b><span>石墨</span><em>GRAPHITE</em></p>
+        <div class="cell__stage"><button class="cap cap--nav v41"><span class="cap__row"><span class="cap__label">GRAPHITE</span></span></button></div>
+      </article>
+
+      <article class="cell">
+        <p class="cell__hd"><b>42</b><span>蓝宝石</span><em>SAPPHIRE</em></p>
+        <div class="cell__stage"><button class="cap cap--nav v42"><span class="cap__row"><span class="cap__label">SAPPHIRE</span></span></button></div>
+      </article>
+
+    </div>
+  </section>
+
+  <!-- ============================================================ F 交互机关 -->
+  <section class="sec">
+    <h2 class="sec__hd"><b>F</b> 交互机关 <em>INTERACTION</em> <i>43 – 50</i></h2>
+    <div class="grid">
+
+      <article class="cell">
+        <p class="cell__hd"><b>43</b><span>磁吸填充</span><em>FILL UP</em></p>
+        <div class="cell__stage"><button class="cap cap--nav v43"><span class="cap__row"><span class="cap__label">FILL</span></span></button></div>
+      </article>
+
+      <article class="cell">
+        <p class="cell__hd"><b>44</b><span>反相</span><em>INVERT</em></p>
+        <div class="cell__stage"><button class="cap cap--nav v44"><span class="cap__row"><span class="cap__label">INVERT</span></span></button></div>
+      </article>
+
+      <article class="cell">
+        <p class="cell__hd"><b>45</b><span>描边追踪</span><em>TRACE</em></p>
+        <div class="cell__stage"><button class="cap cap--nav v45"><span class="cap__row"><span class="cap__label">TRACE</span></span></button></div>
+      </article>
+
+      <article class="cell">
+        <p class="cell__hd"><b>46</b><span>文字拉伸</span><em>STRETCH</em></p>
+        <div class="cell__stage"><button class="cap cap--nav v46"><span class="cap__row"><span class="cap__label">STRETCH</span></span></button></div>
+      </article>
+
+      <article class="cell">
+        <p class="cell__hd"><b>47</b><span>物理按压</span><em>PRESS</em></p>
+        <div class="cell__stage"><button class="cap cap--nav v47"><span class="cap__row"><span class="cap__label">PRESS</span></span></button></div>
+      </article>
+
+      <article class="cell">
+        <p class="cell__hd"><b>48</b><span>分裂双线</span><em>SPLIT LINES</em></p>
+        <div class="cell__stage"><button class="cap cap--nav v48"><span class="cap__row"><span class="cap__label">SPLIT</span></span><i class="fx" aria-hidden="true"></i></button></div>
+      </article>
+
+      <article class="cell">
+        <p class="cell__hd"><b>49</b><span>故障切片</span><em>GLITCH</em></p>
+        <div class="cell__stage"><button class="cap cap--nav v49"><span class="cap__row"><span class="cap__label">GLITCH</span></span><i class="fx" aria-hidden="true"></i></button></div>
+      </article>
+
+      <article class="cell">
+        <p class="cell__hd"><b>50</b><span>轨道光点</span><em>ORBIT DOT</em></p>
+        <div class="cell__stage"><button class="cap cap--nav v50"><span class="cap__row"><span class="cap__label">ORBIT</span></span><i class="fx" aria-hidden="true"></i></button></div>
+      </article>
+
+    </div>
+  </section>
+
+</div>
+
+<!-- 常驻读数：悬停时显示编号 / 中文名 / 英文名，点击后停在"最后收藏" -->
+<aside class="hud" aria-live="polite">
+  <p><span>HOVER</span><b id="ro-style">—</b></p>
+  <p><span>PICKED</span><b id="ro-count">00</b><i>/ 50</i></p>
+  <p class="hud__hint"><span>点击胶囊 = 收藏 / 取消</span></p>
+</aside>
+
+<footer class="ft">
+  <p>用法：把 <code>capsule-variants.css</code> 接在 <code>capsule.css</code> 之后，再给胶囊挂一个风格类：
+    <code>&lt;button class="cap cap--nav v17"&gt;…&lt;/button&gt;</code>。</p>
+  <p>需要第三层的风格（32 / 33 / 34 / 48 / 49 / 50 / 51）要多写一个 <code>&lt;i class="fx"&gt;&lt;/i&gt;</code>；
+    其余风格纯改 CSS 变量就行 —— 换主色只动 <code>--cap-ring-a / b / c</code> 和 <code>--cap-glow</code>。</p>
+  <p>51（G 组合）是叠加实验：04 + 11 + 21 + 33 + 40 + 49 同时挂在一颗胶囊上，
+    仍然只有一个风格类 + 一个 <code>.fx</code>，没有额外 JS、没有额外 DOM。</p>
+  <p>32 / 48 / 49 / 51 的动作只在悬停时播；21 / 22 / 28 / 29 / 30 / 31 / 33 / 34 / 50 / 51 常驻微动；
+    系统开了"减少动态效果"时（<code>prefers-reduced-motion</code>）全部停住，只留静态长相。</p>
+</footer>
+
+<script src="asset/ui/capsule.js"></script>
+<script>
+  /* 陈列台逻辑：悬停 → 读数；点击 → 收藏 / 取消收藏。
+     只用了组件公开的两个回调，没碰内部状态。 */
+  (function () {
+    var roStyle = document.getElementById('ro-style');
+    var roCount = document.getElementById('ro-count');
+    var picked = 0;
+    var last = '—';
+
+    function paint(text) { roStyle.textContent = text; }
+
+    document.querySelectorAll('.grid .cap').forEach(function (el) {
+      var cell = el.closest('.cell');
+      var no = cell.querySelector('.cell__hd b').textContent.trim();
+      var zh = cell.querySelector('.cell__hd span').textContent.trim();
+      var en = cell.querySelector('.cell__hd em').textContent.trim();
+
+      Capsule.bind(el, {
+        payload: { no: no, zh: zh, en: en },
+        onHoverChange: function (hovered, p) {
+          paint(hovered ? p.no + ' · ' + p.zh + ' / ' + p.en : last);
+        },
+        onClick: function (ev, p) {
+          cell.classList.toggle('is-picked');
+          picked += cell.classList.contains('is-picked') ? 1 : -1;
+          roCount.textContent = String(picked).padStart(2, '0');
+          last = 'PICK ' + p.no + ' · ' + p.zh;
+          paint(last);
+        },
+      });
+    });
+
+    /* 组合那颗（故意放在 .grid 外面）：只接悬停读数，不计入 50 的收藏数 */
+    document.querySelectorAll('.combo .cap').forEach(function (el) {
+      Capsule.bind(el, {
+        payload: {
+          no: el.getAttribute('data-no'),
+          zh: el.getAttribute('data-zh'),
+          en: el.getAttribute('data-en'),
+        },
+        onHoverChange: function (hovered, p) {
+          paint(hovered ? p.no + ' · ' + p.zh + ' / ' + p.en : last);
+        },
+      });
+    });
+  })();
+</script>
+</body>
+</html>
